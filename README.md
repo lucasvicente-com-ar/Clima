@@ -30,6 +30,10 @@ Abrí [localhost](http://127.0.0.1:8787). El servidor escucha solo en el equipo 
 
 El alojamiento requiere un servidor que ejecute el módulo y atienda las rutas de datos. GitHub Pages por sí solo no ejecuta ese módulo. Subir cambios a este repositorio no actualiza automáticamente el sitio.
 
-## Fuentes
+## Créditos
+
+**Idea y dirección del proyecto** · [Lucas M. Vicente](https://github.com/lucasvicente-com-ar)
+
+### Fuentes de datos y cartografía
 
 [Open-Meteo](https://open-meteo.com/), [GeoNames](https://www.geonames.org/), [OpenStreetMap](https://www.openstreetmap.org/copyright), [NASA GIBS](https://www.earthdata.nasa.gov/gibs), NOAA GOES-Este, [SMN](https://www.smn.gob.ar/) y [DMH](https://www.meteorologia.gov.py/pronostico/). El mapa utiliza [Leaflet](web/Leaflet-LICENSE.txt).
