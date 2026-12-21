@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="302" viewBox="0 0 1280 302" role="img" aria-labelledby="title desc">
+<title id="title">Clima</title><desc id="desc">Cuatro modelos, un pronóstico promedio. Ilustración de cuatro curvas y su media.</desc>
+<defs>
+ <linearGradient id="bg" x1=".39" x2="1" y2="0"><stop stop-color="#0c1929"/><stop offset="1" stop-color="#153653"/></linearGradient>
+ <pattern id="grid" width="74" height="52" patternUnits="userSpaceOnUse"><path d="M74 0H0V52" fill="none" stroke="#9ecfed" opacity=".18"/></pattern>
+ <linearGradient id="fade"><stop stop-color="#0c1929"/><stop offset="1" stop-color="#0c1929" stop-opacity="0"/></linearGradient>
+ <clipPath id="box"><rect width="1280" height="302" rx="26"/></clipPath>
+</defs>
+<g clip-path="url(#box)">
+<rect width="1280" height="302" fill="url(#bg)"/>
+<rect x="520" width="760" height="302" fill="url(#grid)"/>
+<g fill="none" stroke-width="4">
+<path stroke="#62ddd1" d="M500 249 C650 249 672 50 816 50 S975 194 1110 194 S1230 62 1320 62"/>
+<path stroke="#879cff" d="M500 185 C650 185 672 121 816 121 S975 229 1110 229 S1230 123 1320 123"/>
+<path stroke="#ffb16d" d="M500 270 C650 270 672 96 816 96 S975 136 1110 136 S1230 27 1320 27"/>
+<path stroke="#dc94ff" d="M500 140 C650 140 672 163 816 163 S975 256 1110 256 S1230 150 1320 150"/>
+<path stroke="white" stroke-width="7" d="M500 211 C650 211 672 107.5 816 107.5 S975 203.75 1110 203.75 S1230 90.5 1320 90.5"/>
+</g>
+<rect x="500" width="240" height="302" fill="url(#fade)"/>
+<g fill="#10273d" stroke="white" stroke-width="5"><circle cx="816" cy="107.5" r="10"/><circle cx="1110" cy="203.75" r="10"/></g>
+<g font-family="Inter,Arial,sans-serif" fill="white">
+<text x="57" y="116" font-size="93" font-weight="700" letter-spacing="-4">Clima</text>
+<text x="61" y="174" font-size="32" fill="#dcebf6">Cuatro modelos, un promedio</text>
+<g font-size="21" font-weight="600">
+<circle cx="70" cy="236" r="8" fill="#62ddd1"/><text x="88" y="243">ECMWF</text>
+<circle cx="208" cy="236" r="8" fill="#879cff"/><text x="226" y="243">GFS</text>
+<circle cx="305" cy="236" r="8" fill="#ffb16d"/><text x="323" y="243">ICON</text>
+<circle cx="418" cy="236" r="8" fill="#dc94ff"/><text x="436" y="243">GEM</text>
+</g></g></g></svg>
