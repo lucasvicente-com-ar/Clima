@@ -56,7 +56,7 @@ La máxima resulta de **(29 + 24 + 33 + 26) ÷ 4 = 28 °C**. La app calcula con 
 </table>
 
 1. **Buscá tu ciudad.** La primera vez se abre Formosa. El navegador recuerda la última ciudad consultada si permite guardar datos.
-2. **Deslizá la tabla hacia los costados** para recorrer la semana. Tocá una fecha para llevar el mapa a ese día o usá el botón de reproducción para avanzar automáticamente.
+2. **Tocá una de las siete fechas** para actualizar el mapa. En pantallas de menos de 1280 píxeles, la franja semanal muestra las máximas y mínimas y la tabla detalla el día elegido. En pantallas más anchas se ven los 56 intervalos de la semana.
 3. **Cambiá de modelo** en el selector de *Por hora*. Elegí ECMWF, GFS, ICON o GEM para aislar un pronóstico. Volvé a *Promedio* para reunirlos.
 4. **Ajustá la vista.** Tocá la unidad del viento para alternar entre km/h y nudos. El botón del mapa permite darle más espacio a la tabla.
 
