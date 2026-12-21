@@ -1,0 +1,33 @@
+name: Clima 1.0.0
+on:
+  push:
+    branches: [release/v1.0.0]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publicación de Clima 1.0.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          gh api -H 'Accept: application/vnd.github.raw+json' 'repos/{owner}/{repo}/contents/index.html?ref=a97dd40607130daf3441c843243a219b3b918f4a' > index.html
+          test "$(git hash-object index.html)" = "355b71b787ec598db196a900fed44b4eeec59e17"
+          cat > notes.md <<'NOTES'
+          Clima reúne ECMWF, GFS, ICON y GEM en un pronóstico de siete días. Abre con el promedio de los modelos disponibles y permite compararlos por separado.
+          
+          - Tabla en intervalos de tres horas y comparación diaria.
+          - Mapas de temperatura, lluvia y viento e imágenes infrarrojas GOES-Este.
+          - Vista regional con datos del SMN de Argentina y la DMH de Paraguay.
+          
+          [Abrir en GitHub Pages](https://lucasvicente-com-ar.github.io/Clima/) · [Versión con servidor](https://clima.lucasvicente.chatgpt.site)
+          
+          Descargá **index.html** y abrilo en el navegador. Requiere Internet. Si el navegador restringe las consultas regionales, usá la versión con servidor.
+          
+          El código fuente incluye el proyecto de Android Studio y las [instrucciones para generar la APK](https://github.com/lucasvicente-com-ar/Clima/blob/v1.0.0/android/README.md).
+          NOTES
+          gh release create v1.0.0 index.html --target a97dd40607130daf3441c843243a219b3b918f4a --title 'Clima 1.0.0' --notes-file notes.md
