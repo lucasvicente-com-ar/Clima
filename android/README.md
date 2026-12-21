@@ -20,3 +20,9 @@ La APK de prueba original tiene el identificador com.lucasvicente.clima.prueba y
 ## Cambios y pruebas
 
 Los cambios publicados en la web aparecen al recargar la app. Para cambiar el dominio, editá HOME en app/src/main/java/com/lucasvicente/clima/MainActivity.java y volvé a compilar. Probá en el teléfono la búsqueda de ciudades, las tres capas, el modo horizontal, el teclado, la recuperación tras perder la conexión y los enlaces externos antes de distribuir.
+
+## Créditos
+
+**Idea y dirección del proyecto** · [Lucas M. Vicente](https://github.com/lucasvicente-com-ar)
+
+[Fuentes de datos y cartografía](../README.md#fuentes-de-datos-y-cartografía)
