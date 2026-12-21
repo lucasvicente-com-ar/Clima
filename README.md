@@ -1,13 +1,13 @@
 <div align="center">
-  <a href="https://clima.lucasvicente.chatgpt.site"><img src="docs/img/portada.svg" width="100%" alt="Clima · Cuatro modelos, un promedio · ECMWF, GFS, ICON y GEM"></a>
-  <p><strong><a href="https://clima.lucasvicente.chatgpt.site">Abrir Clima</a></strong> &nbsp; · &nbsp; <a href="#cómo-se-calcula-el-promedio">El promedio</a> &nbsp; · &nbsp; <a href="#en-el-celular">Vista móvil</a> &nbsp; · &nbsp; <a href="android/README.md">Android</a> &nbsp; · &nbsp; <a href="docs/guia-tecnica.md">Guía técnica</a></p>
+  <a href="https://lucasvicente-com-ar.github.io/Clima/"><img src="docs/img/portada.svg" width="100%" alt="Clima · Cuatro modelos, un promedio · ECMWF, GFS, ICON y GEM"></a>
+  <p><strong><a href="https://lucasvicente-com-ar.github.io/Clima/">Abrir Clima en GitHub Pages</a></strong> &nbsp; · &nbsp; <a href="#cómo-se-calcula-el-promedio">El promedio</a> &nbsp; · &nbsp; <a href="#en-el-celular">Vista móvil</a> &nbsp; · &nbsp; <a href="android/README.md">Android</a> &nbsp; · &nbsp; <a href="docs/guia-tecnica.md">Guía técnica</a></p>
 </div>
 
 **Clima abre con el promedio de cuatro pronósticos para los próximos siete días.** Buscá una ciudad y vas a ver cómo cambian la temperatura, la lluvia y el viento cada tres horas. En **Comparar** podés ver cuánto coinciden los modelos y qué diferencias oculta el promedio.
 
 [![Vista inicial de Formosa con el mapa de viento, el selector en Promedio y la tabla de tres horas](docs/img/por-hora.jpg)](docs/img/por-hora.jpg)
 
-*Formosa, Argentina · Capturas del 21 de diciembre de 2026. [Consultá el pronóstico actualizado](https://clima.lucasvicente.chatgpt.site).*
+*Formosa, Argentina · Capturas del 21 de diciembre de 2026. [Consultá el pronóstico actualizado](https://lucasvicente-com-ar.github.io/Clima/).*
 
 ## Cómo se calcula el promedio
 
@@ -83,9 +83,10 @@ Cuando hay una coincidencia local, **Comparar** agrega una fila de referencia. E
 
 | Versión | Acceso |
 |---|---|
-| Web | [Abrir la aplicación](https://clima.lucasvicente.chatgpt.site) en el celular o la computadora. |
+| GitHub Pages | [Abrir el HTML en el navegador](https://lucasvicente-com-ar.github.io/Clima/). Las consultas se hacen directamente a los proveedores. |
+| Web con servidor | [Abrir la versión con servidor](https://clima.lucasvicente.chatgpt.site) para consultar las fuentes regionales si el navegador bloquea la conexión directa. |
 | HTML portátil | [Abrir index.html en GitHub](index.html), descargar el archivo original y abrirlo en el navegador. Requiere Internet. Las consultas regionales pueden estar restringidas por el navegador. |
-| Android | [Generar la APK con Android Studio](android/README.md). La aplicación carga el sitio publicado en WebView. |
+| Android | [Generar la APK con Android Studio](android/README.md). La aplicación carga la versión con servidor en WebView. |
 | Servidor local | Con Node.js 22 o superior, ejecutá los comandos de abajo y abrí [127.0.0.1:8787](http://127.0.0.1:8787). |
 
 ```sh
