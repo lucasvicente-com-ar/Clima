@@ -1,0 +1,13 @@
+{
+ "name": "clima",
+ "version": "1.0.0",
+ "private": true,
+ "type": "module",
+ "scripts": {
+  "build": "node scripts/embed.mjs",
+  "start": "npm run build && node scripts/local.mjs",
+  "test": "npm run build && node scripts/validate-artifact.mjs && node scripts/test-layers.mjs",
+  "test:live": "npm run build && node scripts/test-android.mjs",
+  "portable": "node scripts/portable.mjs"
+ }
+}

@@ -1,0 +1,16 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Comparador de pronósticos</title>
+<link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="style.css"><body>
+<section id="top"><div id="map"></div><canvas id="flow"></canvas>
+<header><form><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" placeholder="Buscar ciudad" aria-label="Buscar ciudad" autocomplete="off"><div id="results"></div></form></header>
+<aside><nav></nav><div class="tools">
+<button id="plus" title="Acercar">+</button><button id="minus" title="Alejar">−</button><button id="center" title="Centrar ubicación"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button></div></aside>
+<div id="key"></div><div id="msg" role="status"></div>
+</section>
+<section id="panel">
+<div class="bar"><div class="location"><h1 id="city">Formosa, Argentina</h1><div id="detail" aria-live="polite">Consultando modelos…</div></div>
+<div id="switch"><button id="hours">Por hora</button><button id="compare">Comparar</button><button id="region">Regional</button></div>
+<select id="model" aria-label="Modelo por hora"><option value="Promedio" selected>Promedio</option><option>GFS</option><option>ECMWF</option><option>ICON</option><option>GEM</option></select><button id="play" title="Reproducir semana"></button><div id="period">7 días</div>
+<button id="mapToggle" title="Ocultar mapa" aria-label="Ocultar mapa"><svg viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg></button><button id="fold" title="Alternar pronóstico"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
+<div id="regional" hidden><article id="ar"></article><article id="py"></article></div><div id="timeline"></div><div class="box"><table aria-label="Pronósticos diarios"></table></div>
+<footer><button id="refresh" title="Actualizar pronósticos" aria-label="Actualizar pronósticos"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 7M20 4v7h-7"/></svg></button><span id="status"></span><span>Datos de <a href="https://open-meteo.com/">Open-Meteo</a> · <a href="https://www.geonames.org/">GeoNames</a></span></footer></section>
+<script src="leaflet.js"></script><script src="app.js?v=android2"></script></body></html>
