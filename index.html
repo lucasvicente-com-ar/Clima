@@ -789,6 +789,77 @@ thead button,tfoot td{height:36px}
  .box td button{height:40px}
  .nomap .box td button{height:56px}
 }
+
+/* Escala compacta para mapas y pronósticos */
+:root {
+ --ui: "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+ --caption: 11px;
+ --data: 12px;
+ --heading: 13px;
+ --temperature: 14px;
+ -webkit-text-size-adjust:100%;
+ text-size-adjust:100%;
+}
+body,.sheet,.box table,.leaflet-container,.flag,select,#switch button,.r9 .hr {
+ font-family:var(--ui);
+ font-variant-numeric:tabular-nums;
+}
+body{font-size:14px}
+#city{font-size:16px;font-weight:600;letter-spacing:-.025em}
+#detail,#period,#panel footer,#key,#key small,.flag small{font-size:var(--caption)}
+#detail{line-height:1.35}
+#switch button,#model,nav button,#rainCtl button,article select,.flag{font-size:var(--data);font-weight:500}
+#switch [aria-pressed=true],nav [aria-pressed=true],#rainCtl [aria-pressed=true]{font-weight:600}
+#query,#results>*,#msg{font-size:var(--heading)}
+#query::placeholder{font-size:13px}
+#top .flag b{font-size:18px;letter-spacing:-.025em;font-weight:600}
+#top .flag{gap:9px;padding:7px 11px}
+#key{padding:9px 12px;width:256px}
+#key i{height:4px}
+.tools button{font-size:19px}
+#timeline,.box{--left:132px;--model-width:132px}
+.sheet{--head:34px;--hours:24px;--icons:27px;--temp:24px;--row:22px}
+.sheet,.box table{letter-spacing:0}
+.sheet .day,.box .day{font-size:var(--heading);font-weight:600;letter-spacing:-.012em}
+.day em{font-size:10px;padding:2px 6px;font-weight:500}
+.sheet .label,.sheet .label span,.sheet .unit,.box th:first-child,.box th small{font-size:var(--caption);letter-spacing:0}
+.sheet .hr,.box td button,.box tfoot td{font-size:var(--data);font-weight:400}
+.sheet .r3 .hr{font-size:var(--temperature);font-weight:600;letter-spacing:-.02em}
+.sheet :is(.r1,.r4,.r7,.r9) .hr,.box td span{font-size:var(--caption)}
+.sheet .r2 .wx,.box .wx{height:19px;width:19px}
+.r8 svg{height:13px;width:13px}
+.box th small{margin-left:4px}
+.box th:first-child{padding:0 8px}
+.box .day, .box tfoot td,.box tfoot th:first-child{font-weight:600}
+.box thead .day{height:48px}
+.box td button{height:36px}
+.box table{min-width:calc(var(--model-width) + 7 * 102px)}
+article a,.rdates b{font-size:var(--heading);font-weight:600}
+.rdates button,.rhours div,article p{font-size:var(--data)}
+.rdates small,article p:last-child{font-size:var(--caption)}
+@media(min-width:761px){
+ #top header{width:265px;height:44px}
+ .bar{padding:9px 18px;gap:12px}
+ #panel footer{padding:4px 18px}
+ nav button{padding:9px 11px}
+}
+@media(max-width:760px){
+ :root{--heading:12px;--temperature:13px}
+ #city{font-size:14px}
+ #top .flag b{font-size:16px}
+ #top .flag{padding:6px 9px}
+ #key{width:min(217px,calc(100% - 76px))}
+ #query:focus{font-size:16px}
+ #model,#switch button,#rainCtl button{font-size:12px}
+ #timeline,.box{--left:100px;--model-width:100px}
+ .sheet .label{letter-spacing:-.02em}
+ .sheet .label span,.sheet .unit,.sheet .r9 .hr{font-size:10px}
+ .sheet{--head:33px;--icons:26px;--hours:23px;--row:21px}
+ .box td button{height:40px}
+ .box th:first-child{padding:0 5px}
+ .box table{min-width:calc(var(--model-width) + 7 * 97px)}
+ .box .wx{width:17px;height:17px}
+}
 </style><body>
 <section id="top"><div id="map"></div><canvas id="flow"></canvas>
 <header><form><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" placeholder="Buscar ciudad" aria-label="Buscar ciudad" autocomplete="off"><div id="results"></div></form></header>
