@@ -860,6 +860,137 @@ article a,.rdates b{font-size:var(--heading);font-weight:600}
  .box table{min-width:calc(var(--model-width) + 7 * 97px)}
  .box .wx{width:17px;height:17px}
 }
+
+/* Mapa y controles compactos */
+#top header{inset:12px auto auto 12px;width:205px;height:34px;padding:0 10px;border-radius:9px}
+#top form{gap:6px}
+#top header svg,nav svg,.tools svg{width:15px;height:15px}
+#query,#query::placeholder,#results>*,#msg{font-size:12px}
+#results{top:38px;width:min(280px,90vw);border-radius:9px}
+#results>*{padding:9px}
+aside{right:12px;top:12px;gap:6px}
+nav,.tools,#rainCtl:not([hidden]){padding:3px;gap:1px;border-radius:9px}
+nav button,.tools button{height:27px;padding:0 8px;gap:6px;border-radius:6px;font-size:11px}
+.tools button{width:27px;padding:0;font-size:17px}
+#rainCtl:not([hidden]){top:12px}
+#rainCtl button{padding:6px 9px;font-size:11px;border-radius:6px}
+#key{bottom:18px;left:12px;padding:6px 9px;border-radius:8px;width:224px}
+#key,#key small,#top .flag small{font-size:10px}
+#top .flag{font-size:11px;border-radius:9px;padding:5px 8px}
+#top .flag b{font-size:15px}
+.bar{padding:6px 12px;gap:7px}
+#city{font-size:14px;margin-bottom:1px}
+#switch button,#model{font-size:11px;padding:5px 9px}
+#switch,#model{border-radius:7px}
+#switch button{border-radius:5px}
+#play,#fold,#mapToggle{width:29px;height:29px}
+.bar svg{width:15px;height:15px}
+#panel footer{font-size:10px;padding-top:2px;padding-bottom:calc(2px + env(safe-area-inset-bottom))}
+#top{min-height:250px}
+@media(max-width:760px){
+ #top header{width:min(184px,65vw);height:33px;left:8px;top:8px}
+ #top header:focus-within{width:calc(100% - 56px)}
+ #query:focus{font-size:16px}
+ aside{top:8px;right:8px}
+ nav button,.tools button{width:29px;height:29px;padding:0}
+ #key{width:195px;left:8px}
+ #rainCtl:not([hidden]){left:8px;top:46px}
+ #msg{top:83px;max-width:calc(100% - 65px)}
+ .bar{padding:5px 7px;gap:4px}
+ .location{width:calc(100% - 106px)}
+ #city{font-size:13px}
+ #detail{font-size:10px}
+ #switch button{padding:6px 3px}
+ #model{height:31px;padding:0 3px}
+ #panel footer{padding-inline:6px}
+}
+@media(min-width:761px) and (max-width:940px){
+ .location{max-width:39%}
+ #switch button{padding-inline:6px}
+}
+
+/* Siete columnas diarias. La curva sigue el ancho útil de las horas. */
+#timeline{--left:114px}
+#timeline .sheet{width:100%;--head:30px;--row:20px;--hours:21px;--icons:23px;--temp:23px}
+.sheet .curve{width:calc(100% - var(--left));pointer-events:none}
+.sheet .label{flex:0 0 var(--left);padding-right:6px;justify-content:space-between;padding-left:7px}
+.sheet .hr,.sheet .day{flex:1 1 0;min-width:0}
+.sheet .day{padding:0;gap:5px;justify-content:center;font-size:12px}
+.sheet .r2 .wx{width:16px;height:16px}
+.sheet .r8 svg{width:12px;height:12px}
+.sheet .hr,.sheet .label,.sheet .r3 .hr{font-size:11px}
+.sheet .r3 .hr{font-size:12px}
+.sheet .label span,.sheet .unit{width:auto;font-size:10px}
+.sheet .r9 .label{padding-right:0}
+.allHours .r9,.shortDay,.box .measure{display:none}
+.allHours .r5 .hr{font-size:10px;letter-spacing:-.4px}
+.allHours .hr sup{font-size:7px;background:#ffffffbc}
+.allHours .hr:has(sup){padding-top:7px}
+.box table{min-width:0;width:100%}
+.box th:first-child{width:var(--model-width)}
+.box td .suffix{font-size:inherit;color:inherit;margin:0}
+.box td button{height:32px;gap:3px}
+.box thead .day{height:42px;font-size:12px}
+.box .wx{height:16px;width:16px}
+.box .day em,.sheet .day em{font-size:10px;padding:1px 5px}
+.box tfoot td{height:30px}
+@media(max-width:1279px){
+ #timeline .sheet{--head:56px}
+ .sheet .r0 .label{display:none}
+ .sheet .day{flex-direction:column;gap:2px}
+ .summary{display:flex;align-items:center;gap:5px;font-size:12px}
+ .summary small{color:#51627a;font-weight:400;font-size:11px}
+ .summary .wx{width:16px;height:16px;color:#45566b}
+ .summary .sun{stroke:#bc7100}.summary .rain{stroke:#0375c3}
+ .sheet .line:not(.r0) .hr{font-size:12px}
+ .sheet .r3 .hr{font-size:13px}
+ .sheet .r9 .hr{font-size:11px}
+}
+@media(max-width:900px){
+ .box{--model-width:78px}
+ .box th:first-child{padding:0 4px}
+ .box th i{margin-right:3px;width:5px;height:5px}
+ .box .day .rainText,.sheet .day .rainText,.fullDay,.box td .suffix{display:none}
+ .shortDay,.box th .measure{display:block;text-transform:capitalize;margin:0}
+ .box th .measure{text-transform:none}
+ .box td button{font-size:11px}
+ .windValue{padding:2px 4px}
+}
+@media(max-width:760px){
+ #timeline{--left:88px}
+ #timeline .sheet{--head:69px}
+ .sheet .label{padding:0 3px;font-size:10px}
+ .sheet .label span,.sheet .unit{font-size:9px}
+ .sheet .day,.box thead .day{font-size:11px;gap:2px}
+ .summary{flex-direction:column;gap:1px;font-size:11px}
+ .summary small{font-size:10px}
+ .sheet .r9{display:none}
+ .sheet .line:not(.r0) .hr{font-size:11px}
+ .box{--model-width:63px}
+ .box th:first-child{font-size:10px}
+ .box td button{height:42px;flex-direction:column;gap:1px}
+ .box td span{font-size:10px;margin:0}
+ .box .wx{height:14px;width:14px}
+ .box tfoot td{font-size:11px}
+ .box .day em,.sheet .day em{font-size:9px;padding:1px 4px}
+}
+@media(max-width:530px){
+ .box td span{display:block}
+ .box .windValue{padding:2px 3px}
+ .box td button{height:44px}
+ .box th:first-child{padding:0 2px}
+ .box thead .day{font-size:10px;letter-spacing:-.25px}
+ .box .day .shortDay{white-space:normal;line-height:1.1}
+ .box thead .day{height:45px;padding:0}
+ #top{min-height:232px}
+}
+@media(max-width:374px){
+ .summary,.summary small,.sheet .day{font-size:10px}
+ .sheet .r5 .hr{font-size:10px;letter-spacing:-.3px}
+ .box{--model-width:54px}
+ .box th i{display:none}
+ .box .day .shortDay{width:22px}
+}
 </style><body>
 <section id="top"><div id="map"></div><canvas id="flow"></canvas>
 <header><form><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" placeholder="Buscar ciudad" aria-label="Buscar ciudad" autocomplete="off"><div id="results"></div></form></header>
@@ -1009,34 +1140,46 @@ function weather(c,night=false){
 const fmt=(v,u='°')=>Number.isFinite(v)?v.toLocaleString('es-AR',{maximumFractionDigits:u===' mm'?1:0})+u:'—'
 const mean=a=>a.length?a.reduce((x,y)=>x+y)/a.length:null
 const tone=v=>'rgb('+color(v,[0,7,14,20,28,38,50,70,95],['#fafbff','#ecf7ff','#51d8fb','#00cdeb','#00e39e','#91eb36','#ffce33','#ff7842','#ec4856'])+')'
-function dayHeader(i){
+function dayHeader(i,summary=false){
  const day=new Date(data.daily.time[i]+'T12:00').toLocaleDateString('es-AR',{weekday:'long',day:'numeric'})
  const rain=valuesAt(data.daily,'precipitation_sum',i,models),n=rain.filter(v=>v>0).length
  const state=n===0?'dry':n===rain.length?'wet':'mixed'
- const badge=rain.length?'<em class="'+state+'">'+n+'/'+rain.length+' con lluvia</em>':''
- return '<button class="day'+(index===i?' chosen':'')+'" data-day="'+i+'" aria-pressed="'+(index===i)+'">'+day[0].toUpperCase()+day.slice(1)+badge+'</button>'
+ const short=day.slice(0,3)+' '+Number(data.daily.time[i].slice(-2))
+ const badge=rain.length?'<em class="'+state+'" title="'+n+' de '+rain.length+' con lluvia">'+n+'/'+rain.length+'<span class="rainText"> con lluvia</span></em>':''
+ let forecast=''
+ if(summary){
+ const ms=members(),values=k=>valuesAt(data.daily,keys[k],i,ms)
+ const icon=weather(frequent(values(4).map(category)))
+ const high=fmt(mean(values(0))),low=fmt(mean(values(1)))
+ forecast='<span class="summary">'+icon+'<span>'+high+' <small>'+low+'</small></span></span>'
+ }
+ return '<button class="day'+(index===i?' chosen':'')+'" data-day="'+i+'" aria-pressed="'+(index===i)+'"><span class="fullDay">'+day[0].toUpperCase()+day.slice(1)+'</span><span class="shortDay">'+short+'</span>'+forecast+badge+'</button>'
+
 }
 function dailyValue(value,low){
  if(mode===0)return '<div>'+fmt(value)+' <span>'+fmt(low)+'</span></div>'
  if(!Number.isFinite(value))return '—'
- return mode===1?fmt(value,' mm'):'<div class="windValue" style="--speed:'+tone(value)+'">'+Math.round(value*unit)+(unit===1?' km/h':' kt')+'</div>'
+ return mode===1?fmt(value,' mm').replace(' mm','<span class="suffix"> mm</span>'):'<div class="windValue" style="--speed:'+tone(value)+'">'+Math.round(value*unit)+'<span class="suffix">'+(unit===1?' km/h':' kt')+'</span></div>'
 }
 function render(){
- $('nav').innerHTML=['Temperatura','Lluvia','Viento'].map((n,i)=>'<button title="'+n+'" data-mode="'+i+'" aria-pressed="'+(mode===i)+'">'+icons[i]+'<span>'+n+'</span>'+'</button>').join('')
+ $('nav').innerHTML=['Temperatura','Lluvia','Viento'].map((n,i)=>'<button aria-label="'+n+'" title="'+n+'" data-mode="'+i+'" aria-pressed="'+(mode===i)+'">'+icons[i]+'<span>'+n+'</span>'+'</button>').join('')
  if(!data)return
  let d=data.daily,days=d.time,dates=days.map(s=>new Date(s+'T12:00:00')),get=(k,i,m)=>d[keys[k]+'_'+models[m]]?.[i],all=(k,i)=>models.map((_,m)=>get(k,i,m)).filter(Number.isFinite),temp=all(0,index),rain=all(2,index),wind=all(3,index)
  $('#city').textContent=[place.name.replace(/^Ciudad de /,''),place.country].filter(Boolean).join(', ')
- $('#detail').textContent=dates[index].toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})+' · '+rain.filter(x=>x>0).length+' de '+rain.length+' prevén lluvia'+(temp.length?' · Máx. '+fmt(Math.min(...temp))+' a '+fmt(Math.max(...temp)):'')
+ const date=dates[index].toLocaleDateString('es-AR',{weekday:'short',day:'numeric',month:'short'}).replaceAll('.','')
+ const agreement=rain.length?' · '+rain.filter(x=>x>0).length+'/'+rain.length+' con lluvia':''
+ const range=temp.length?' · Máx. '+fmt(Math.min(...temp))+'–'+fmt(Math.max(...temp)):''
+ $('#detail').textContent=date+agreement+range
  $('#period').textContent=dates[index].toLocaleDateString('es-AR',{weekday:'short',day:'numeric',month:'short'})
  drawMap();syncHours()
  const cell=(html,i)=>'<td class="'+(i===index?'active':'')+'"><button data-day="'+i+'" aria-pressed="'+(i===index)+'">'+html+'</button></td>'
  function val(i,m){let v=k=>m==null?mean(all(k,i)):get(k,i,m);return dailyValue(v(mode?mode+1:0),v(1))}
- $('table').innerHTML='<thead><tr><th>Modelo</th>'+days.map((_,i)=>'<th class="'+(index===i?'active':'')+'">'+dayHeader(i)+'</th>').join('')+'</tr></thead><tbody>'+names.map((n,m)=>'<tr><th><i style="background:'+colors[m]+'"></i>'+n+'<small>'+origins[m]+'</small></th>'+days.map((_,i)=>cell(weather(get(4,i,m))+val(i,m),i)).join('')+'</tr>').join('')+'</tbody><tfoot><tr><th>Promedio</th>'+days.map((_,i)=>'<td class="'+(i===index?'active':'')+'">'+val(i)+'</td>').join('')+'</tr></tfoot>'
+ $('table').innerHTML='<thead><tr><th>Modelo<small class="measure">'+['°C','mm',unit===1?'km/h':'kt'][mode]+'</small></th>'+days.map((_,i)=>'<th class="'+(index===i?'active':'')+'">'+dayHeader(i)+'</th>').join('')+'</tr></thead><tbody>'+names.map((n,m)=>'<tr><th><i style="background:'+colors[m]+'"></i>'+n+'<small>'+origins[m]+'</small></th>'+days.map((_,i)=>cell(weather(get(4,i,m))+val(i,m),i)).join('')+'</tr>').join('')+'</tbody><tfoot><tr><th>Promedio</th>'+days.map((_,i)=>'<td class="'+(i===index?'active':'')+'">'+val(i)+'</td>').join('')+'</tr></tfoot>'
  regionalDraw();addStation();if(view===false)$('#status').textContent=['Máxima / mínima en °C','Precipitación acumulada en mm','Viento máximo a 10 m en '+(unit===1?'km/h':'kt')][mode]+' · Consulta '+new Date(data.at).toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'})
 }
 document.onclick=e=>{
  let b=e.target.closest('button')
- if(b?.dataset.day!=null){index=+b.dataset.day;render();jump()}
+ if(b?.dataset.day!=null){index=+b.dataset.day;render();updateSelectedHours()}
  if(b?.dataset.mode!=null){stopIR();mode=+b.dataset.mode;if(mode===1&&isToday())openIR();else{render();gridLoad()}}
  if(!e.target.closest('form'))$('#results').replaceChildren()
 }
@@ -1298,7 +1441,7 @@ function openIR(){
  if(data&&!isToday()){
  let i=data.daily.time.indexOf(localStamp(data.timezone).slice(0,10))
  if(i<0){$('#msg').textContent='No hay pronóstico vigente para hoy. Actualizá los datos.';return}
- index=i;jump()
+ index=i;updateSelectedHours()
  }
  gridId++;clearTimeout(delay);clearTimeout(gridRetry);ir=true;render();updateIR()
 }
@@ -1553,8 +1696,10 @@ async function getHours(retry=false){
  if(saved?.time[0].slice(0,10)!==data.daily.time[0]){tl.innerHTML='<p>Sin datos horarios de '+model.value+'. Elegí otro modelo o la vista Comparar.</p>';return}
  rawHours=saved;$('#msg').textContent='Pronóstico horario guardado. Reintento automático en un minuto.'
  }
- hourly=aggregate(rawHours,members());if(view) {hoursTable();jump()}
+ hourly=aggregate(rawHours,members());if(view)hoursTable()
 }
+const fullWeek=matchMedia('(min-width:1280px)')
+fullWeek.addEventListener('change',()=>{if(view&&hourly)hoursTable()})
 function syncHours(){
  document.querySelectorAll('[data-day].day').forEach(b=>{const active=+b.dataset.day===index;b.classList.toggle('chosen',active);b.setAttribute('aria-pressed',active)})
 }
@@ -1564,7 +1709,8 @@ function hoursTable(){
  let now=localStamp(data.timezone)
  let labels=['','Hora local','Estado','Temperatura','Sens. térmica','Lluvia / 3 h','Viento','Ráfagas','Dirección','Tiempo previsto'],speed=unit===1?'km/h':'kt',units=['','','','°C','°C','mm',speed,speed,'','']
  for(let [d,date] of days.entries()){
- rows[0]+=dayHeader(d)
+ rows[0]+=dayHeader(d,!fullWeek.matches)
+ if(!fullWeek.matches&&d!==index)continue
  for(let h=0;h<24;h+=3){
  let stamp=date+'T'+String(h).padStart(2,'0'),j=hourly.time.indexOf(stamp+':00'),[t,f,r,c,s,g,a,light]=hk.map(k=>hourly[k]?.[j])
  let total=hourly.totals[j]
@@ -1592,34 +1738,27 @@ function hoursTable(){
  for(let i=1;i<count;i++)path+=' C'+(48*i)+' '+py[i-1]+' '+(48*i)+' '+py[i]+' '+(48*i+24)+' '+py[i]
  path+=' L'+count*48+' '+py[count-1]+' V175Z'
  }
- tl.innerHTML='<div class="sheet" style="--w:'+count*48+'px"><svg class="curve" viewBox="0 0 '+count*48+' 175" preserveAspectRatio="none"><defs><linearGradient id="heat" x2="0" y2="1"><stop stop-color="#dda4ed" stop-opacity=".65"/><stop offset="1" stop-color="#f9b6cd" stop-opacity=".05"/></linearGradient></defs><path d="'+path+'" fill="url(#heat)"/></svg>'+rows.map((r,i)=>'<div class="line r'+i+'"><div class="label">'+labels[i]+([6,7].includes(i)?'<button class="unit" title="Cambiar unidades">'+units[i]+'</button>':'<span>'+units[i]+'</span>')+'</div>'+r+'</div>').join('')+'</div>'
+ tl.innerHTML='<div class="sheet '+(fullWeek.matches?'allHours':'oneDay')+'" ><svg class="curve" viewBox="0 0 '+count*48+' 175" preserveAspectRatio="none"><defs><linearGradient id="heat" x2="0" y2="1"><stop stop-color="#dda4ed" stop-opacity=".65"/><stop offset="1" stop-color="#f9b6cd" stop-opacity=".05"/></linearGradient></defs><path d="'+path+'" fill="url(#heat)"/></svg>'+rows.map((r,i)=>'<div class="line r'+i+'"><div class="label">'+labels[i]+([6,7].includes(i)?'<button class="unit" title="Cambiar unidades">'+units[i]+'</button>':'<span>'+units[i]+'</span>')+'</div>'+r+'</div>').join('')+'</div>'
  tl.querySelectorAll('.unit').forEach(b=>b.onclick=()=>{unit=unit===1?1/1.852:1;hoursTable()})
  syncHours()
  $('#status').textContent='Hora local · '+(members().length===4?'Promedio de 4 modelos · Estado más frecuente':model.value)+' · Lluvia en las 3 h siguientes · Consulta '+new Date(data.at).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})
 }
-function jump(){
- if(view)tl.scrollLeft=index*384
- else if(view===false){
- const box=$('.box'),selected=$('thead .active')
- if(selected){
- const offset=selected.getBoundingClientRect().left-box.getBoundingClientRect().left
- if(offset<$('thead th').offsetWidth||offset+selected.offsetWidth>box.clientWidth)box.scrollLeft+=offset-$('thead th').offsetWidth
- }
- }
+function updateSelectedHours(){
+ if(view&&hourly&&!fullWeek.matches)hoursTable()
 }
 function switchView(v){
  view=v;$('#panel').classList.remove('folded')
  $('#regional').hidden=v!==null;$('#region').setAttribute('aria-pressed',v===null)
  tl.hidden=!v;$('.box').hidden=v!==false;model.hidden=!v
  $('#hours').setAttribute('aria-pressed',v===true);$('#compare').setAttribute('aria-pressed',v===false)
- render();if(view&&rawHours){hourly=aggregate(rawHours,members());hoursTable()}jump()
+ render();if(view&&rawHours){hourly=aggregate(rawHours,members());hoursTable()}
 }
 model.value='Promedio';model.onchange=()=>{drawMap();if(rawHours){hourly=aggregate(rawHours,members());hoursTable()}}
 $('#hours').onclick=()=>switchView(true)
 $('#compare').onclick=()=>switchView(false)
 function play(){
  if(clock){clearInterval(clock);clock=null}
- else clock=setInterval(()=>{if(data){index=(index+1)%7;render();jump()}},2200)
+ else clock=setInterval(()=>{if(data){index=(index+1)%7;render();updateSelectedHours()}},2200)
  $('#play').innerHTML=svg(clock?'M5 4h4v16H5zM15 4h4v16h-4z':'M6 3v18l14-9Z')
  $('#play').title=clock?'Pausar':'Reproducir semana'
 }
@@ -1648,7 +1787,7 @@ function addStation(){
  }).join('')
  row.title=station+' · Fuera del promedio de los cuatro modelos'
  $('tbody').append(row)
- $('tfoot th').textContent='Promedio (4)'
+ $('tfoot th').title='Promedio de los cuatro modelos globales'
 }
 function regionalDraw(){
  if(view!==null||!data)return
