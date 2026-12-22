@@ -586,9 +586,9 @@ function syncHours(){
 }
 function hoursTable(){
  if(!hourly)return
- let days=data.daily.time,rows=Array.from({length:10},()=>''),points=[],count=0
+ let days=data.daily.time,rows=Array.from({length:9},()=>''),points=[],count=0
  let now=localStamp(data.timezone)
- let labels=['','Hora local','Estado','Temperatura','Sens. térmica','Lluvia / 3 h','Viento','Ráfagas','Dirección','Tiempo previsto'],speed=unit===1?'km/h':'kt',units=['','','','°C','°C','mm',speed,speed,'','']
+ let labels=['','Hora<span class="paired"> · Estado</span>','Estado','<span class="separate">Temperatura</span><span class="paired">T° / Sens.</span>','Sens. térmica','Lluvia / 3 h','Viento','Ráfagas','Dirección'],speed=unit===1?'km/h':'kt',units=['','','','°C','°C','mm',speed,speed,'','']
  for(let [d,date] of days.entries()){
  rows[0]+=dayHeader(d,!fullWeek.matches)
  if(!fullWeek.matches&&d!==index)continue
@@ -603,12 +603,17 @@ function hoursTable(){
  let badge=field&&members().length===4&&count<4?'<sup>'+count+'/4</sup>':''
  rows[row]+='<div class="hr'+cls+'" style="'+css+'">'+val+badge+'</div>'
  }
- item(1,h)
  const icon=weather(c,light===0)
- item(2,icon);item(3,fmt(t));item(4,fmt(f));item(5,total==null?'—':total===0?'':total<.05?'&lt;0,1':fmt(total,' mm').replace(' mm',''))
- for(let [i,v] of [[6,s],[7,g]])item(i,v==null?'—':Math.round(v*unit),v==null?'':'background:'+tone(v))
- item(8,a==null?'—':'<svg viewBox="0 0 24 24" style="transform:rotate('+(a+180)+'deg)"><path d="M12 2 21 21 12 17 3 21Z"/></svg>')
- item(9,({0:'Claro',2:'Parcial',3:'Nublado',45:'Niebla',51:'Llovizna',61:'Lluvia',71:'Nieve',95:'Tormenta'})[c]||'—')
+ const state=({0:'Claro',2:'Parcial',3:'Nublado',45:'Niebla',51:'Llovizna',61:'Lluvia',71:'Nieve',95:'Tormenta'})[c]||'—'
+ const arrow=a==null?'—':'<svg class="bearing" role="img" aria-label="Dirección '+Math.round(a)+'°" viewBox="0 0 24 24" style="transform:rotate('+(a+180)+'deg)"><path d="M12 2 21 21 12 17 3 21Z"/></svg>'
+ const inline=(value,key)=>{
+ const n=hourly.counts[key]?.[j]
+ return fullWeek.matches?'':'<span class="paired">'+value+(members().length===4&&n<4?'<sup>'+n+'/4</sup>':'')+'</span>'
+ }
+ item(1,h+inline(icon+'<span class="condition">'+state+'</span>',hk[3]))
+ item(2,icon);item(3,fmt(t)+inline(fmt(f),hk[1]));item(4,fmt(f));item(5,total==null?'—':total===0?'':total<.05?'&lt;0,1':fmt(total,' mm').replace(' mm',''))
+ for(let [i,v] of [[6,s],[7,g]])item(i,(v==null?'—':Math.round(v*unit))+(i===6?inline(arrow,hk[6]):''),v==null?'':'background:'+tone(v))
+ item(8,arrow)
  points.push(t);count++
  }
  }
@@ -619,7 +624,7 @@ function hoursTable(){
  for(let i=1;i<count;i++)path+=' C'+(48*i)+' '+py[i-1]+' '+(48*i)+' '+py[i]+' '+(48*i+24)+' '+py[i]
  path+=' L'+count*48+' '+py[count-1]+' V175Z'
  }
- tl.innerHTML='<div class="sheet '+(fullWeek.matches?'allHours':'oneDay')+'" ><svg class="curve" viewBox="0 0 '+count*48+' 175" preserveAspectRatio="none"><defs><linearGradient id="heat" x2="0" y2="1"><stop stop-color="#dda4ed" stop-opacity=".65"/><stop offset="1" stop-color="#f9b6cd" stop-opacity=".05"/></linearGradient></defs><path d="'+path+'" fill="url(#heat)"/></svg>'+rows.map((r,i)=>'<div class="line r'+i+'"><div class="label">'+labels[i]+([6,7].includes(i)?'<button class="unit" title="Cambiar unidades">'+units[i]+'</button>':'<span>'+units[i]+'</span>')+'</div>'+r+'</div>').join('')+'</div>'
+ tl.innerHTML='<div class="sheet '+(fullWeek.matches?'allHours':'oneDay')+'" ><svg class="curve" viewBox="0 0 '+count*48+' 175" preserveAspectRatio="none"><defs><linearGradient id="heat" x2="0" y2="1"><stop stop-color="#dda4ed" stop-opacity=".65"/><stop offset="1" stop-color="#f9b6cd" stop-opacity=".05"/></linearGradient></defs><path d="'+path+'" fill="url(#heat)"/></svg>'+rows.map((r,i)=>'<div class="line r'+i+'"><div class="label"><div>'+labels[i]+'</div>'+([6,7].includes(i)?'<button class="unit" title="Cambiar unidades">'+units[i]+'</button>':'<span>'+units[i]+'</span>')+'</div>'+r+'</div>').join('')+'</div>'
  tl.querySelectorAll('.unit').forEach(b=>b.onclick=()=>{unit=unit===1?1/1.852:1;hoursTable()})
  syncHours()
  $('#status').textContent='Hora local · '+(members().length===4?'Promedio de 4 modelos · Estado más frecuente':model.value)+' · Lluvia en las 3 h siguientes · Consulta '+new Date(data.at).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})
