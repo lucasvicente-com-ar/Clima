@@ -991,6 +991,102 @@ nav button,.tools button{height:27px;padding:0 8px;gap:6px;border-radius:6px;fon
  .box th i{display:none}
  .box .day .shortDay{width:22px}
 }
+
+/* Panel compacto: la semana queda fija sobre las horas. */
+#panel .bar{gap:5px;padding:3px 9px;flex-wrap:nowrap}
+#panel .location{min-width:0;max-width:none;display:flex;align-items:baseline;gap:9px}
+#panel #city,#panel #detail{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.25;margin:0}
+#panel #city{font-size:12px;letter-spacing:-.015em}
+#panel #detail{font-size:10px}
+#panel #period,.paired{display:none}
+#panel #switch{padding:2px;border-radius:6px;flex-shrink:0}
+#panel #switch button,#panel #model{font-size:10px;height:21px;padding:0 7px;border-radius:4px}
+#panel #model{height:24px;padding:0 3px}
+#panel :is(#fold,#play,#mapToggle){width:24px;height:24px}
+#panel .bar svg,#panel #refresh svg{width:13px;height:13px}
+#panel footer{font-size:9.5px;line-height:1.15;padding:0 8px env(safe-area-inset-bottom)}
+#panel footer #refresh{height:20px;width:20px}
+#timeline{--left:94px}
+#timeline .sheet{--row:15px;--hours:16px;--icons:17px;--temp:17px;--head:24px}
+#timeline .line .hr,#timeline .label,#timeline .label span,#timeline .unit{font-size:10px;line-height:1.1}
+#timeline .r3 .hr{font-size:11px;font-weight:600}
+#timeline .label{padding:0 4px}
+#timeline .r2 .wx{width:14px;height:14px}
+#timeline .day,.box thead .day{font-size:11px}
+#timeline .day em,.box thead .day em{font-size:9px;padding:1px 4px}
+#timeline .r8 svg{width:10px;height:10px}
+#timeline .hr sup{font-size:7px;line-height:1;background:transparent}
+#timeline .hr:has(sup){padding-top:3px}
+#panel .box td button,#panel .box tfoot td{height:24px;font-size:11px}
+#panel .box thead .day{height:32px;gap:2px}
+#panel .box .wx{width:14px;height:14px}
+#panel .box th:first-child,#panel .box td span{font-size:10px}
+#panel .box .windValue{padding:1px 3px}
+@media(min-width:650px) and (max-width:1279px){
+ #timeline .sheet{--head:34px;--hours:21px;--row:17px;--temp:19px}
+ #timeline .r0 .day{display:grid;grid-template-columns:auto auto;grid-template-rows:14px 14px;gap:0 4px;justify-content:center;align-content:center}
+ #timeline .r0 .day .fullDay,#timeline .r0 .day .rainText{display:none}
+ #timeline .r0 .day .shortDay{display:inline;text-transform:capitalize}
+ #timeline .r0 .day .summary{grid-area:2/1/3/3;flex-direction:row;justify-content:center;gap:4px;font-size:11px}
+ .summary small{font-size:10px}
+ .summary .wx,.paired .wx{width:13px;height:13px;color:#425770}
+ .paired .sun{stroke:#be7300}.paired .rain{stroke:#0375c3}.paired .moon{stroke:#516bb0}
+ #timeline .r2,#timeline .r4,#timeline .r8,#timeline .separate{display:none}
+ #timeline .paired{display:inline-flex;position:relative;align-items:center;gap:4px;color:#546577;font-size:10px;font-weight:400}
+ #timeline .hr .paired{margin-left:6px}
+ #timeline .r1 .hr{font-weight:600}
+ #timeline .r6 .paired{color:#12384a}
+ .paired .bearing{width:10px;height:10px;fill:currentColor;stroke:none}
+ #timeline .curve{height:calc(var(--hours) + var(--temp) + var(--row))}
+ #timeline .hr .paired sup{position:static}
+ #timeline .hr>sup{right:2px}
+ #timeline .hr:has(.paired sup){padding-top:0}
+}
+@media(min-width:650px) and (max-width:850px){
+ .paired .condition{display:none}
+}
+@media(max-width:760px){
+ #panel .bar{padding:3px 6px;gap:3px}
+ #panel #switch button{padding:0 4px;height:23px}
+ #panel #model{height:26px}
+ #panel .location{width:auto;flex:1;display:block}
+ #panel footer #status{flex:1;min-width:0}
+ #panel footer{padding:2px 5px calc(2px + env(safe-area-inset-bottom));font-size:9px}
+ #panel footer #refresh{height:24px;width:24px}
+ #panel footer span:last-child{max-width:100px}
+ #panel .box td button{height:32px;gap:0}
+ #panel .box .wx{width:12px;height:12px}
+ #panel .box th:first-child{font-size:10px}
+}
+@media(max-width:649px){
+ #panel .bar{flex-wrap:wrap}
+ #panel .location{flex:1 1 calc(100% - 90px);display:flex;gap:5px;align-items:center}
+ #panel #city{flex-shrink:0;max-width:48%;font-size:11px}
+ #panel #detail{font-size:9px}
+ #panel #switch{flex:1 1 60%}
+ #panel #switch button,#panel #model{font-size:11px}
+ #timeline{--left:84px}
+ #timeline .sheet{--head:49px;--hours:17px;--temp:18px;--row:16px}
+ #timeline .day{font-size:10px;gap:0}
+ #timeline .summary{gap:0;font-size:10px}
+ #timeline .summary .wx{width:13px;height:13px}
+ #timeline .summary small{font-size:9px}
+ #timeline .day em{font-size:9px;padding:0 4px}
+ #timeline .label{padding:0 3px}
+ #timeline .label span,#timeline .unit{font-size:9px}
+ #timeline .label .separate{font-size:10px}
+ #panel .box thead .day{font-size:10px;height:36px}
+ #panel .box td button{height:36px;line-height:1.1}
+}
+@media(max-width:530px){
+ #panel .box thead .day{height:39px}
+ #panel .box td button{height:37px}
+ #panel #detail{max-width:100%}
+ #panel .location{display:block}
+}
+@media(max-height:540px) and (min-width:650px){
+ #top{min-height:170px}
+}
 </style><body>
 <section id="top"><div id="map"></div><canvas id="flow"></canvas>
 <header><form><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" placeholder="Buscar ciudad" aria-label="Buscar ciudad" autocomplete="off"><div id="results"></div></form></header>
@@ -1705,9 +1801,9 @@ function syncHours(){
 }
 function hoursTable(){
  if(!hourly)return
- let days=data.daily.time,rows=Array.from({length:10},()=>''),points=[],count=0
+ let days=data.daily.time,rows=Array.from({length:9},()=>''),points=[],count=0
  let now=localStamp(data.timezone)
- let labels=['','Hora local','Estado','Temperatura','Sens. térmica','Lluvia / 3 h','Viento','Ráfagas','Dirección','Tiempo previsto'],speed=unit===1?'km/h':'kt',units=['','','','°C','°C','mm',speed,speed,'','']
+ let labels=['','Hora<span class="paired"> · Estado</span>','Estado','<span class="separate">Temperatura</span><span class="paired">T° / Sens.</span>','Sens. térmica','Lluvia / 3 h','Viento','Ráfagas','Dirección'],speed=unit===1?'km/h':'kt',units=['','','','°C','°C','mm',speed,speed,'','']
  for(let [d,date] of days.entries()){
  rows[0]+=dayHeader(d,!fullWeek.matches)
  if(!fullWeek.matches&&d!==index)continue
@@ -1722,12 +1818,17 @@ function hoursTable(){
  let badge=field&&members().length===4&&count<4?'<sup>'+count+'/4</sup>':''
  rows[row]+='<div class="hr'+cls+'" style="'+css+'">'+val+badge+'</div>'
  }
- item(1,h)
  const icon=weather(c,light===0)
- item(2,icon);item(3,fmt(t));item(4,fmt(f));item(5,total==null?'—':total===0?'':total<.05?'&lt;0,1':fmt(total,' mm').replace(' mm',''))
- for(let [i,v] of [[6,s],[7,g]])item(i,v==null?'—':Math.round(v*unit),v==null?'':'background:'+tone(v))
- item(8,a==null?'—':'<svg viewBox="0 0 24 24" style="transform:rotate('+(a+180)+'deg)"><path d="M12 2 21 21 12 17 3 21Z"/></svg>')
- item(9,({0:'Claro',2:'Parcial',3:'Nublado',45:'Niebla',51:'Llovizna',61:'Lluvia',71:'Nieve',95:'Tormenta'})[c]||'—')
+ const state=({0:'Claro',2:'Parcial',3:'Nublado',45:'Niebla',51:'Llovizna',61:'Lluvia',71:'Nieve',95:'Tormenta'})[c]||'—'
+ const arrow=a==null?'—':'<svg class="bearing" role="img" aria-label="Dirección '+Math.round(a)+'°" viewBox="0 0 24 24" style="transform:rotate('+(a+180)+'deg)"><path d="M12 2 21 21 12 17 3 21Z"/></svg>'
+ const inline=(value,key)=>{
+ const n=hourly.counts[key]?.[j]
+ return fullWeek.matches?'':'<span class="paired">'+value+(members().length===4&&n<4?'<sup>'+n+'/4</sup>':'')+'</span>'
+ }
+ item(1,h+inline(icon+'<span class="condition">'+state+'</span>',hk[3]))
+ item(2,icon);item(3,fmt(t)+inline(fmt(f),hk[1]));item(4,fmt(f));item(5,total==null?'—':total===0?'':total<.05?'&lt;0,1':fmt(total,' mm').replace(' mm',''))
+ for(let [i,v] of [[6,s],[7,g]])item(i,(v==null?'—':Math.round(v*unit))+(i===6?inline(arrow,hk[6]):''),v==null?'':'background:'+tone(v))
+ item(8,arrow)
  points.push(t);count++
  }
  }
@@ -1738,7 +1839,7 @@ function hoursTable(){
  for(let i=1;i<count;i++)path+=' C'+(48*i)+' '+py[i-1]+' '+(48*i)+' '+py[i]+' '+(48*i+24)+' '+py[i]
  path+=' L'+count*48+' '+py[count-1]+' V175Z'
  }
- tl.innerHTML='<div class="sheet '+(fullWeek.matches?'allHours':'oneDay')+'" ><svg class="curve" viewBox="0 0 '+count*48+' 175" preserveAspectRatio="none"><defs><linearGradient id="heat" x2="0" y2="1"><stop stop-color="#dda4ed" stop-opacity=".65"/><stop offset="1" stop-color="#f9b6cd" stop-opacity=".05"/></linearGradient></defs><path d="'+path+'" fill="url(#heat)"/></svg>'+rows.map((r,i)=>'<div class="line r'+i+'"><div class="label">'+labels[i]+([6,7].includes(i)?'<button class="unit" title="Cambiar unidades">'+units[i]+'</button>':'<span>'+units[i]+'</span>')+'</div>'+r+'</div>').join('')+'</div>'
+ tl.innerHTML='<div class="sheet '+(fullWeek.matches?'allHours':'oneDay')+'" ><svg class="curve" viewBox="0 0 '+count*48+' 175" preserveAspectRatio="none"><defs><linearGradient id="heat" x2="0" y2="1"><stop stop-color="#dda4ed" stop-opacity=".65"/><stop offset="1" stop-color="#f9b6cd" stop-opacity=".05"/></linearGradient></defs><path d="'+path+'" fill="url(#heat)"/></svg>'+rows.map((r,i)=>'<div class="line r'+i+'"><div class="label"><div>'+labels[i]+'</div>'+([6,7].includes(i)?'<button class="unit" title="Cambiar unidades">'+units[i]+'</button>':'<span>'+units[i]+'</span>')+'</div>'+r+'</div>').join('')+'</div>'
  tl.querySelectorAll('.unit').forEach(b=>b.onclick=()=>{unit=unit===1?1/1.852:1;hoursTable()})
  syncHours()
  $('#status').textContent='Hora local · '+(members().length===4?'Promedio de 4 modelos · Estado más frecuente':model.value)+' · Lluvia en las 3 h siguientes · Consulta '+new Date(data.at).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})
