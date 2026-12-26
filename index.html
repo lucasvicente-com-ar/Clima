@@ -1089,6 +1089,19 @@ nav button,.tools button{height:27px;padding:0 8px;gap:6px;border-radius:6px;fon
 @media(max-height:540px) and (min-width:650px){
  #top{min-height:170px}
 }
+
+/* Control de la secuencia infrarroja */
+#key .irTime{align-items:center;margin-top:2px;font-variant-numeric:tabular-nums}
+#key .irTime span{color:#88f0df}
+#key .irLine{align-items:center;gap:7px;margin:2px 0}
+#irRange{flex:1;min-width:0;height:24px;margin:0;accent-color:var(--bright);cursor:pointer;touch-action:pan-y}
+#irToggle{width:24px;height:24px;border-radius:50%;background:var(--bright);color:#0b2631;flex:none}
+#irToggle svg{width:12px;height:12px;fill:currentColor}
+#irToggle:focus-visible,#irRange:focus-visible{outline:2px solid white;outline-offset:2px}
+#top:has(#obs[aria-pressed=true]) #key{max-width:calc(100% - 66px);line-height:1.3}
+@media(min-width:761px) and (max-width:1190px){
+ #rainCtl:not([hidden]){left:50%;transform:translateX(-50%)}
+}
 </style><body>
 <section id="top"><div id="map"></div><canvas id="flow"></canvas>
 <header><form><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" placeholder="Buscar ciudad" aria-label="Buscar ciudad" autocomplete="off"><div id="results"></div></form></header>
@@ -1516,6 +1529,10 @@ function gridValues(g,k,ms){
 }
 const irRoot='https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Band13_Clean_Infrared/default/'
 const irTiles='/GoogleMapsCompatible_Level6/'
+const motion=matchMedia('(prefers-reduced-motion: reduce)')
+let frames=[],frameIndex=0,irTimer,selectedIR=null,autoIR=!motion.matches
+const frameCount=7,stepIR=600000
+const timeIR=new Intl.DateTimeFormat('es-AR',{timeZone:'America/Argentina/Buenos_Aires',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
 let ir=false,irLayer,irDate,irJob=0,irProblem='',irBusy=false,lastCheck=0
 const rainCtl=document.createElement('div')
 rainCtl.id='rainCtl';rainCtl.hidden=true
@@ -1530,12 +1547,13 @@ function rainControls(){
  $('#mm').setAttribute('aria-pressed',!ir)
 }
 function stopIR(){
- ir=false;irJob++;irBusy=false;clearTimeout(irRetry)
+ clearTimeout(irTimer);frames=[];frameIndex=0;selectedIR=null;irView='';ir=false;syncPlay();irJob++;irBusy=false;clearTimeout(irRetry)
  if(irLayer)irLayer.remove()
  irLayer=null;irDate=null;irProblem=''
 }
 function openIR(){
  if(clock)play()
+ if(ir){updateIR(true);return}
  if(data&&!isToday()){
  let i=data.daily.time.indexOf(localStamp(data.timezone).slice(0,10))
  if(i<0){$('#msg').textContent='No hay pronóstico vigente para hoy. Actualizá los datos.';return}
@@ -1548,15 +1566,69 @@ $('#mm').onclick=()=>{stopIR();render();gridLoad()}
 function showIR(){
  if(layer){layer.remove();layer=null}
  if(map.hasLayer(mark))mark.remove()
- let time=irDate?new Intl.DateTimeFormat('es-AR',{timeZone:'America/Argentina/Buenos_Aires',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(irDate):''
- let age=irDate?Math.round((Date.now()-irDate.getTime())/60000):0
- let legend=$('#key')
- legend.innerHTML='<a target="_blank" rel="noopener" href="https://worldview.earthdata.nasa.gov/?l=GOES-East_ABI_Band13_Clean_Infrared">GOES-Este · IR 13 · NASA GIBS</a><br><b>'+(time?time+' (Argentina)':irBusy?'Buscando imagen…':'Sin imagen')+'</b><br><small>'+(irProblem||(age>90?'Imagen de hace '+Math.floor(age/60)+' h · ':'')+'Nubosidad · No mide lluvia en mm')+'</small>'
+ const legend=$('#key')
+ if(!$('#irRange')){
+ legend.innerHTML='<a target="_blank" rel="noopener" href="https://worldview.earthdata.nasa.gov/?l=GOES-East_ABI_Band13_Clean_Infrared">GOES-Este · IR 13 · NASA GIBS</a><div class="irTime"><b></b><span></span></div><div class="irLine"><button id="irToggle"></button><input type="range" min="0" step="1" id="irRange" aria-label="Hora de imagen satelital"></div><small></small>'
+ $('#irToggle').onclick=toggleIR
+ $('#irRange').oninput=e=>{autoIR=false;clearTimeout(irTimer);selectedIR=frames[+e.target.value]?.at;displayIR(+e.target.value)}
+ }
+ const time=irDate?timeIR.format(irDate)+' (AR)':'Buscando imagen…'
+ legend.querySelector('b').textContent=irDate||irBusy?time:'Sin imagen'
+ legend.querySelector('.irTime span').textContent=irBusy?'Carga '+frames.length+'/'+frameCount:frames.length?(frameIndex+1)+' / '+frames.length:''
+ const range=$('#irRange')
+ range.max=Math.max(0,frames.length-1);range.value=frameIndex;range.disabled=frames.length<2
+ range.setAttribute('aria-valuetext',time)
+ legend.querySelector('small').textContent=irProblem||(irBusy?'Cargando secuencia…':irLayer?.coarse?'Resolución reducida':'Nubosidad · No mide lluvia en mm')
+ syncPlay()
 }
+function syncPlay(){
+ const running=ir?autoIR:!!clock
+ const label=(running?'Pausar':'Reproducir')+(ir?' satélite':' semana')
+ for(const btn of [$('#play'),$('#irToggle')]){
+ if(!btn)continue
+ if(btn.title!==label){
+ btn.title=label;btn.setAttribute('aria-label',label)
+ btn.innerHTML=svg(running?'M5 4h4v16H5zM15 4h4v16h-4z':'M6 3v18l14-9Z')
+ }
+ }
+}
+function displayIR(i){
+ const frame=frames[i]
+ if(!ir||!frame||moving||paused())return
+ frameIndex=i
+ if(irLayer!==frame.overlay){
+ frame.overlay.addTo(map)
+ irLayer?.remove()
+ irLayer=frame.overlay
+ }
+ irDate=new Date(frame.at)
+ showIR()
+}
+function runIR(){
+ clearTimeout(irTimer)
+ if(!ir||irBusy||!autoIR||paused()||moving||frames.length<2)return
+ irTimer=setTimeout(()=>{
+ if(!ir||irBusy||!autoIR||paused()||moving)return
+ displayIR((frameIndex+1)%frames.length)
+ runIR()
+ },frameIndex===frames.length-1?1450:650)
+}
+function toggleIR(){
+ autoIR=!autoIR;selectedIR=autoIR?null:irDate?.getTime();syncPlay();runIR()
+}
+motion.addEventListener('change',()=>{if(motion.matches){autoIR=false;selectedIR=irDate?.getTime();clearTimeout(irTimer);syncPlay()}})
 const tiles=new Map()
 let latest=null,irRetry,irView=''
 function irSpec(){
- const z=Math.min(6,map.getZoom()),b=map.getBounds()
+ const b=map.getBounds()
+ let z=Math.min(6,map.getZoom())
+ // Bound memory for the seven decoded images on high-resolution displays.
+ while(z>3){
+ const lo=map.project(b.getNorthWest(),z).divideBy(256).floor()
+ const hi=map.project(b.getSouthEast(),z).divideBy(256).ceil()
+ if((hi.x-lo.x)*(hi.y-lo.y)<=12)break
+ z--
+ }
  const nw=map.project(b.getNorthWest(),z).divideBy(256).floor()
  const se=map.project(b.getSouthEast(),z).divideBy(256).ceil()
  const bounds=L.latLngBounds(map.unproject(nw.multiplyBy(256),z),map.unproject(se.multiplyBy(256),z))
@@ -1590,7 +1662,9 @@ async function getTile(z,x,y,stamp){
 }
 async function irStamp(jobs){
  if(latest&&Date.now()-latest.checked<280000)return latest.stamp
- const center=jobs[Math.floor(jobs.length/2)]
+ const mid=map.project(map.getCenter(),jobs[0].z).divideBy(256)
+ const distance=p=>Math.hypot(p.x+.5-mid.x,p.y+.5-mid.y)
+ const center=jobs.reduce((a,b)=>distance(b)<distance(a)?b:a)
  for(let p of [center,{z:5,x:10,y:18}]){
  try{
  let {stamp}=await getTile(p.z,p.x,p.y,'default')
@@ -1636,35 +1710,72 @@ async function mosaic(spec,stamp,valid){
 }
 async function updateIR(force=false){
  if(!ir||paused()||moving)return
- clearTimeout(irRetry)
+ clearTimeout(irRetry);clearTimeout(irTimer)
  const spec=irSpec(),job=++irJob
  const valid=()=>ir&&job===irJob&&!moving&&!paused()&&irSpec().rect===spec.rect
  const p=map.getCenter().wrap()
  if(p.lat < -75||p.lat>75||p.lng < -152||p.lng>3){
- irLayer?.remove();irLayer=null;irDate=null;irProblem='Fuera de cobertura de GOES-Este';irBusy=false;showIR();return
+ irLayer?.remove();irLayer=null;irDate=null;frames=[];irBusy=false;irProblem='Fuera de cobertura de GOES-Este';showIR();return
  }
  if(force===true)latest=null
+ if(irView!==spec.rect){
+ frames=[];frameIndex=0;selectedIR=null;irView=spec.rect
  if(irLayer&&!irLayer.getBounds().contains(map.getBounds())){irLayer.remove();irLayer=null;irDate=null}
- irBusy=true;lastCheck=Date.now();irProblem='Actualizando imagen…';showIR()
+ }
+ irBusy=true;lastCheck=Date.now();irProblem='';showIR()
  try{
- const stamp=await irStamp(spec.jobs)
+ const end=Date.parse(await irStamp(spec.jobs))
  if(!valid())return
- if(irLayer&&irView===spec.rect&&irDate?.getTime()===Date.parse(stamp)&&!force&&!irLayer.coarse){irProblem='';return}
+ const previous=frames.slice()
+ if(!force&&previous.length===frameCount&&previous.at(-1).at===end&&!previous.some(f=>f.overlay.coarse)){
+ irProblem='';return
+ }
+ const sequence=[]
+ const retry=[]
+ async function loadFrame(at,again=false){
+ const old=previous.find(f=>f.at===at)
+ let frame=old
+ if(!old||old.overlay.coarse){
+ try{
+ const stamp=new Date(at).toISOString().replace('.000Z','Z')
  const {image,coarse}=await mosaic(spec,stamp,valid)
  if(!valid())return
- const next=L.imageOverlay(image,spec.bounds,{opacity:.91,attribution:'GOES-East · NOAA / NASA GIBS'})
- next.coarse=coarse
- next.addTo(map)
- irLayer?.remove()
- irLayer=next;irDate=new Date(stamp);irView=spec.rect
- irProblem=coarse?'Resolución reducida en algunos sectores':''
- if(coarse)irRetry=setTimeout(()=>updateIR(),45000)
+ const overlay=L.imageOverlay(image,spec.bounds,{opacity:.91,attribution:'GOES-East · NOAA / NASA GIBS'})
+ overlay.coarse=coarse
+ frame={at,overlay}
+ }catch{
+ if(!old&&valid()&&!again)retry.push(at)
+ }
+ }
+ if(!frame||!valid())return
+ sequence.push(frame)
+ sequence.sort((a,b)=>a.at-b.at)
+ frames=sequence
+ const keep=frames.findIndex(f=>f.at===(autoIR?irDate?.getTime():selectedIR))
+ displayIR(keep>=0?keep:frames.length-1)
+ }
+ // Show the newest complete mosaic first and buffer the remaining hour.
+ for(let n=0;n<frameCount&&valid();n++)await loadFrame(end-n*stepIR)
+ if(retry.length&&sequence.length&&valid()){
+ await wait(600)
+ for(const at of retry)if(valid())await loadFrame(at,true)
+ }
+ if(!valid())return
+ if(!sequence.length)throw Error('Sin escenas')
+ if(autoIR)displayIR(frames.length-1)
+ else{
+ const restored=frames.findIndex(f=>f.at===selectedIR)
+ if(restored>=0)displayIR(restored)
+ }
+ if(frames.length<frameCount){
+ irProblem=frames.length+' de '+frameCount+' imágenes disponibles · Reintentando…'
+ irRetry=setTimeout(()=>updateIR(),45000)
+ }else if(frames.some(f=>f.overlay.coarse))irRetry=setTimeout(()=>updateIR(),90000)
  }catch{
  if(!valid())return
- if(irLayer&&!irLayer.getBounds().contains(map.getBounds())){irLayer.remove();irLayer=null;irDate=null}
- irProblem=irLayer?'Última imagen completa · Reintentando…':'No se pudo cargar la imagen. Reintentando…'
+ irProblem=irLayer?'Última secuencia disponible · Reintentando…':'Sin imagen completa · Reintentando…'
  irRetry=setTimeout(()=>updateIR(),25000)
- }finally{if(job===irJob&&ir){irBusy=false;showIR()}}
+ }finally{if(job===irJob&&ir){irBusy=false;showIR();runIR()}}
 }
 function checkIR(){if(ir&&!irBusy&&Date.now()-lastCheck>=300000)updateIR()}
 setInterval(checkIR,30000)
@@ -1680,7 +1791,7 @@ function drawMap(){
  let ms=members(),samples=valuesAt(data.daily,fields[mode],index,ms),legend=ms.length>1?'Media '+samples.length+'/4':model.value,v=mean(samples),u=['°',' mm',' km/h'][mode],name=document.createElement('span')
  name.textContent=place.name.replace(/^Ciudad de /,'')
  mark.setLatLng([place.latitude,place.longitude]).setIcon(L.divIcon({className:'pin',iconSize:[0,0],html:'<div class="flag"><div>'+name.innerHTML+'<small>'+legend+' · '+$('#period').textContent+'</small></div><b>'+fmt(v,u)+'</b></div><div class="dot"></div>'}))
- $('#key').innerHTML='<div><b>'+['Temperatura máx. · °C','Lluvia · mm','Viento máx. · km/h'][mode]+'</b><small>'+(ms.length>1?'Promedio':model.value)+' · '+(gridMessage||(grid?(grid.stride===2?'menor resolución':'interpolado'):'cargando…'))+'</small></div><i style="background:linear-gradient(90deg,'+pal[mode]+')"></i><div>'+scales[mode].map(n=>'<span>'+n+'</span>').join('')+'</div>'
+ $('#key').innerHTML='<div><b>'+['Temperatura máx. · °C','Lluvia · mm/día','Viento máx. · km/h'][mode]+'</b><small>'+(ms.length>1?'Promedio':model.value)+' · '+(gridMessage||(grid?(grid.stride===2?'menor resolución':'interpolado'):'cargando…'))+'</small></div><i style="background:linear-gradient(90deg,'+pal[mode]+')"></i><div>'+scales[mode].map(n=>'<span>'+n+'</span>').join('')+'</div>'
  if(!grid){
  layer?.remove();layer=null
  if(gridMessage&&!gridMessage.startsWith('Actualizando'))$('#key').textContent=gridMessage
@@ -1713,14 +1824,62 @@ function sample(i,j,n){
  return (v[k][n]*(1-p)+v[k+1][n]*p)*(1-q)+(v[k+9][n]*(1-p)+v[k+10][n]*p)*q
 }
 let flow=$('#flow'),ctx=flow.getContext('2d'),pts=[],last=0
+let drops=[],activeLayer=null
+function rainFrame(W,H,o,z,dt){
+ ctx.clearRect(0,0,W,H)
+ const count=Math.min(2400,Math.ceil(W*H/410))
+ const dx=8/(z.x-o.x),dy=4/(z.y-o.y)
+ if(!Number.isFinite(dx+dy))return
+ ctx.save()
+ ctx.lineCap='round'
+ for(let i=0;i<count;i++){
+ let d=drops[i]
+ if(!d||d.age>=d.life||d.y>H||d.x<0||d.x>W){
+ d=drops[i]={x:Math.random()*W,y:Math.random()*(H+25)-25,life:.38+Math.random()*.54,age:0,depth:Math.random(),threshold:Math.random()}
+ if(!lastRain)d.age=Math.random()*d.life
+ }
+ d.age+=dt
+ const u=(d.x-o.x)*dx,v=(d.y-o.y)*dy
+ if(u<0||v<0||u>8||v>4){d.age=d.life;continue}
+ const mm=sample(u,v,1)
+ if(!(mm>=.05)){d.age=d.life;continue}
+ // Density represents the daily accumulation, not observed rainfall per hour.
+ const intensity=Math.min(1,Math.log1p(mm)/Math.log(41))
+ if(d.threshold>.075+.925*intensity)continue
+ const wind=sample(u,v,3)
+ const tilt=Math.max(-.45,Math.min(.45,(Number.isFinite(wind)?wind:0)*.011))
+ const speed=62+76*d.depth+64*intensity
+ const length=2.5+4*d.depth+4*intensity
+ const alpha=Math.max(0,Math.min(1,d.age*9,(d.life-d.age)*7))
+ d.y+=speed*dt;d.x+=speed*dt*tilt
+ ctx.globalAlpha=alpha*(.32+.38*d.depth)
+ ctx.strokeStyle='#b2eaff';ctx.lineWidth=.65+d.depth*.7
+ ctx.beginPath();ctx.moveTo(d.x-tilt*length,d.y-length);ctx.lineTo(d.x,d.y);ctx.stroke()
+ ctx.fillStyle='#fff';ctx.globalAlpha=alpha*.9
+ ctx.beginPath();ctx.arc(d.x,d.y,.65+.57*d.depth,0,Math.PI*2);ctx.fill()
+ }
+ ctx.restore()
+ // The label is above the map but below the shared animation canvas.
+ const flag=mark.getElement()?.querySelector('.flag')
+ if(flag){
+ const box=flag.getBoundingClientRect(),base=flow.getBoundingClientRect()
+ ctx.clearRect(box.left-base.left-1,box.top-base.top-1,box.width+2,box.height+2)
+ }
+ lastRain=true
+}
+let lastRain=false
 function tick(ms){
  requestAnimationFrame(tick)
  if(ms-last<33)return
+ const dt=Math.min(.065,(ms-last)/1000)
  last=ms
  let {x:W,y:H}=map.getSize()
- if(flow.width!==W||flow.height!==H){flow.width=W;flow.height=H;pts=[]}
- if(document.body.classList.contains("nomap")||!layer||moving||mode!==2||matchMedia('(prefers-reduced-motion: reduce)').matches){ctx.clearRect(0,0,W,H);return}
+ if(flow.width!==W||flow.height!==H||activeLayer!==layer){
+ flow.width=W;flow.height=H;pts=[];drops=[];lastRain=false;activeLayer=layer
+ }
+ if(document.body.classList.contains("nomap")||!layer||!grid?.values||moving||ir||mode===0||motion.matches){ctx.clearRect(0,0,W,H);return}
  let o=map.latLngToContainerPoint(grid.bounds.getNorthWest()),z=map.latLngToContainerPoint(grid.bounds.getSouthEast())
+ if(mode===1){rainFrame(W,H,o,z,dt);return}
  ctx.globalCompositeOperation='destination-out';ctx.fillStyle='rgba(0,0,0,.105)';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='source-over'
  ctx.beginPath();ctx.strokeStyle='#ffffff86';ctx.lineWidth=1.3
  for(let i=0;i<W*H/540;i++){
@@ -1862,11 +2021,10 @@ $('#compare').onclick=()=>switchView(false)
 function play(){
  if(clock){clearInterval(clock);clock=null}
  else clock=setInterval(()=>{if(data){index=(index+1)%7;render();updateSelectedHours()}},2200)
- $('#play').innerHTML=svg(clock?'M5 4h4v16H5zM15 4h4v16h-4z':'M6 3v18l14-9Z')
- $('#play').title=clock?'Pausar':'Reproducir semana'
+ syncPlay()
 }
-$('#play').onclick=play
-$('#play').innerHTML=svg('M6 3v18l14-9Z')
+$('#play').onclick=()=>ir?toggleIR():play()
+syncPlay()
 
 const regionData={},selected={ar:'Formosa Aero',py:'Asunción'},sources={ar:'https://ssl.smn.gob.ar/dpd/zipopendata.php?dato=pron5d',py:'https://www.meteorologia.gov.py/pronostico/'}
 const country=()=>place.country_code||(place.country==='Argentina'?'AR':place.country==='Paraguay'?'PY':'')
