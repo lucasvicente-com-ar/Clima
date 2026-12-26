@@ -34,7 +34,7 @@ La máxima resulta de **(29 + 24 + 33 + 26) ÷ 4 = 28 °C**. La app calcula con 
 <details>
 <summary><strong>Cómo leer la lluvia, el viento, los íconos y los datos faltantes</strong></summary>
 
-- **Lluvia / 3 h** suma las tres horas siguientes en cada modelo y promedia los acumulados completos. La columna de las 15 h cubre hasta las 18 h. Una celda vacía representa 0 mm y «—» indica que falta el dato.
+- **Lluvia / 3 h** suma las tres horas siguientes en cada modelo y promedia los acumulados completos. La columna de las 15 h cubre hasta las 18 h. El 0 indica un intervalo seco y «—» indica que falta el dato. Cada día muestra el acumulado diario de la vista Comparar para el modelo elegido o el promedio. Si los ocho tramos completos difieren del dato diario en más de 0,1 mm, el pie muestra ambos totales.
 - **Viento y ráfagas** muestran velocidades medias entre modelos para la hora elegida. En la comparación diaria se promedian los máximos de viento a 10 m de altura.
 - **Dirección** usa una media circular. Por ejemplo, 350° y 10° dan norte, 0°. Si los vectores se cancelan, aparece «—».
 - **Estado del cielo** muestra la categoría más frecuente en la tabla horaria. En caso de empate se elige la categoría con el código más alto.
@@ -66,10 +66,16 @@ La máxima resulta de **(29 + 24 + 33 + 26) ÷ 4 = 28 °C**. La app calcula con 
 |---|---|
 | Temperatura | Máxima diaria en °C. La tabla horaria también incluye la sensación térmica. |
 | Viento | Velocidad máxima diaria y dirección predominante. Las líneas animadas representan el flujo. |
-| Lluvia → Pronóstico mm | Las gotas representan el acumulado previsto para el día seleccionado. A mayor cantidad de milímetros, aparecen más gotas. El movimiento es ilustrativo y no indica que esté lloviendo ahora. |
+| Lluvia → Pronóstico mm | Las franjas verdes, amarillas, anaranjadas, rojas y bordó representan el acumulado interpolado del día. Por debajo de 0,1 mm el mapa queda transparente. A mayor cantidad de milímetros, aparecen más gotas. El movimiento es ilustrativo y no indica que esté lloviendo ahora. |
 | Lluvia → Satélite IR | Nubosidad observada por GOES-Este en el canal infrarrojo 13. La leyenda indica la hora de la imagen en Argentina. |
 
 Al elegir **Lluvia** para hoy se abre el satélite. El reproductor busca siete imágenes separadas por diez minutos, hasta la última escena disponible. Podés pausar la animación y recorrer las tomas con la barra de tiempo. Si falta una imagen completa, el visor la omite, indica cuántas recibió y vuelve a intentar la descarga.
+
+**Avisos de tormenta del SMN (Argentina)**
+
+El botón **SMN** muestra el número de zonas con avisos a corto plazo en el país. Al tocar una zona, el mapa vuelve a hoy y la encuadra. El borde marca el polígono publicado por el SMN. Los avisos actuales son independientes de la hora del satélite y se ocultan en los días futuros. El asterisco indica datos incompletos y la raya indica que la fuente no pudo actualizarse.
+
+El HTML consulta [el servicio de avisos](https://clima.lucasvicente.chatgpt.site/avisos) cada tres minutos. El servicio lee el [canal CAP del SMN](https://ssl.smn.gob.ar/feeds/CAP/avisocortoplazo/rss_acpCAP.xml) (CC BY 4.0). Se ocultan datos de más de 15 minutos. Cuando el campo de emisión apunta al futuro respecto del RSS y coincide con la fecha UTC del archivo, se usa esa referencia UTC y la duración informada. Consultá siempre el [SMN](https://www.smn.gob.ar/alertas) para confirmar la vigencia.
 
 Para ver cuánta lluvia se espera, tocá **Pronóstico mm**. El infrarrojo muestra nubes y no mide la precipitación en superficie.
 

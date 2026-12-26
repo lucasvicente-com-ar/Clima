@@ -21,12 +21,17 @@ function weather(c,night=false){
 const fmt=(v,u='°')=>Number.isFinite(v)?v.toLocaleString('es-AR',{maximumFractionDigits:u===' mm'?1:0})+u:'—'
 const mean=a=>a.length?a.reduce((x,y)=>x+y)/a.length:null
 const tone=v=>'rgb('+color(v,[0,7,14,20,28,38,50,70,95],['#fafbff','#ecf7ff','#51d8fb','#00cdeb','#00e39e','#91eb36','#ffce33','#ff7842','#ec4856'])+')'
-function dayHeader(i,summary=false){
+function dayHeader(i,summary=false,withTotal=false){
  const day=new Date(data.daily.time[i]+'T12:00').toLocaleDateString('es-AR',{weekday:'long',day:'numeric'})
  const rain=valuesAt(data.daily,'precipitation_sum',i,models),n=rain.filter(v=>v>0).length
  const state=n===0?'dry':n===rain.length?'wet':'mixed'
  const short=day.slice(0,3)+' '+Number(data.daily.time[i].slice(-2))
- const badge=rain.length?'<em class="'+state+'" title="'+n+' de '+rain.length+' con lluvia">'+n+'/'+rain.length+'<span class="rainText"> con lluvia</span></em>':''
+ let badge=rain.length?'<em class="'+state+'" title="'+n+' de '+rain.length+' con lluvia">'+n+'/'+rain.length+'<span class="rainText"> con lluvia</span></em>':''
+ if(withTotal){
+ const mm=mean(valuesAt(data.daily,keys[2],i,members()))
+ const amount=mm>0&&mm<.05?'&lt;0,1 mm':fmt(mm,' mm')
+ badge='<em class="day-mm '+(mm>0?'wet':'dry')+'" title="Acumulado diario · '+model.value+'">'+amount+'</em>'
+ }
  let forecast=''
  if(summary){
  const ms=members(),values=k=>valuesAt(data.daily,keys[k],i,ms)
@@ -174,7 +179,7 @@ function toggleMap(v){
 }
 $('#mapToggle').onclick=()=>toggleMap(!document.body.classList.contains('nomap'))
 let grid,layer,gridId=0,delay,moving=false
-const fields=[keys[0],keys[2],keys[3],'wind_direction_10m_dominant'],scales=[[-10,0,10,20,30,40,50],[0,1,3,6,12,24,50],[0,7,14,21,28,35,50]],pal=[['#674dbe','#377ed3','#13a3bb','#53bc85','#eab347','#e56538','#b42455'],['#44577a','#327fba','#02bcd3','#14bd7c','#b8cd30','#fa8247','#ce406a'],['#453b91','#3152a7','#1579b3','#009d9c','#45b678','#cccc41','#df6542']]
+const fields=[keys[0],keys[2],keys[3],'wind_direction_10m_dominant'],scales=[[-10,0,10,20,30,40,50],[0.1,1,3,6,12,24,50],[0,7,14,21,28,35,50]],pal=[['#674dbe','#377ed3','#13a3bb','#53bc85','#eab347','#e56538','#b42455'],['#a0ce62','#49b96e','#198457','#ffce52','#ff8d33','#e34236','#a51d55'],['#453b91','#3152a7','#1579b3','#009d9c','#45b678','#cccc41','#df6542']]
 function color(v,a,b){
  let j=1;while(j<a.length-1&&a[j]<v)j++
  let r=Math.max(0,Math.min(1,(v-a[j-1])/(a[j]-a[j-1])))
@@ -555,6 +560,8 @@ function drawMap(){
  if(!data)return
  if(ir&&(mode!==1||!isToday())){stopIR();clearTimeout(delay);delay=setTimeout(gridLoad,50)}
  rainControls()
+ showStorms()
+ $('#map').classList.toggle('rain-map',mode===1&&!ir)
  if(ir){showIR();return}
  if(!map.hasLayer(mark))mark.addTo(map)
  if(grid&&(grid.zone!==data.timezone||grid.day!==data.daily.time[0]))grid=null
@@ -562,6 +569,13 @@ function drawMap(){
  name.textContent=place.name.replace(/^Ciudad de /,'')
  mark.setLatLng([place.latitude,place.longitude]).setIcon(L.divIcon({className:'pin',iconSize:[0,0],html:'<div class="flag"><div>'+name.innerHTML+'<small>'+legend+' · '+$('#period').textContent+'</small></div><b>'+fmt(v,u)+'</b></div><div class="dot"></div>'}))
  $('#key').innerHTML='<div><b>'+['Temperatura máx. · °C','Lluvia · mm/día','Viento máx. · km/h'][mode]+'</b><small>'+(ms.length>1?'Promedio':model.value)+' · '+(gridMessage||(grid?(grid.stride===2?'menor resolución':'interpolado'):'cargando…'))+'</small></div><i style="background:linear-gradient(90deg,'+pal[mode]+')"></i><div>'+scales[mode].map(n=>'<span>'+n+'</span>').join('')+'</div>'
+ if(mode===1){
+ const bar=$('#key i')
+ bar.style.background='linear-gradient(90deg,'+pal[1].map((c,i)=>c+' '+i*100/7+'% '+(i+1)*100/7+'%').join(',')+')'
+ bar.nextElementSibling.className='rain-scale'
+ bar.nextElementSibling.firstChild.textContent='0,1'
+ bar.nextElementSibling.lastChild.textContent='50+'
+ }
  if(!grid){
  layer?.remove();layer=null
  if(gridMessage&&!gridMessage.startsWith('Actualizando'))$('#key').textContent=gridMessage
@@ -577,11 +591,20 @@ function drawMap(){
  if(!grid.values||grid.values.some(row=>!Number.isFinite(row[mode]))){
  layer?.remove();layer=null;$('#key').textContent='Sin datos suficientes para este modelo y día';return
  }
- let a=document.createElement('canvas');a.width=321;a.height=161
- let ctx=a.getContext('2d'),img=ctx.createImageData(321,161)
- for(let j=0;j<=160;j++)for(let i=0;i<=320;i++){
- let val=sample(i/40,j/40,mode)
- img.data.set([...color(val,scales[mode],pal[mode]),255],(j*321+i)*4)
+ const step=mode===1?96:40
+ const a=document.createElement('canvas'),w=a.width=8*step+1,h=a.height=4*step+1
+ const ctx=a.getContext('2d'),img=ctx.createImageData(w,h)
+ if(mode===1){
+ const bands=pal[1].map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)).concat(211))
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+ const mm=sample(i/step,j/step,1)
+ let band=6
+ while(band>=0&&mm<scales[1][band])band--
+ if(band>=0)img.data.set(bands[band],(j*w+i)*4)
+ }
+ }else for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+ const val=sample(i/step,j/step,mode)
+ img.data.set([...color(val,scales[mode],pal[mode]),255],(j*w+i)*4)
  }
  ctx.putImageData(img,0,0)
  const previous=layer
@@ -589,15 +612,25 @@ function drawMap(){
  layer.source=grid;layer.renderKey=renderKey;layer.partial=$('#key small').textContent==='Interpolación parcial'
  layer.addTo(map);previous?.remove()
 }
+// Monotone cubic interpolation keeps each contour within its measured range.
+function smoothMM(a,b,c,d,t){
+ const m=c-b,l=b-a,r=d-c
+ const start=l*m>0?2*l*m/(l+m):0,end=m*r>0?2*m*r/(m+r):0
+ return b+t*(start+t*(3*m-2*start-end+t*(start+end-2*m)))
+}
+function rainRow(v,k,x,t){
+ return smoothMM(v[x?k-1:k][1],v[k][1],v[k+1][1],v[x<7?k+2:k+1][1],t)
+}
 function sample(i,j,n){
  let a=Math.min(7,Math.floor(i)),b=Math.min(3,Math.floor(j)),p=i-a,q=j-b,k=a+b*9,v=grid.values
+ if(n===1)return smoothMM(rainRow(v,b?k-9:k,a,p),rainRow(v,k,a,p),rainRow(v,k+9,a,p),rainRow(v,b<3?k+18:k+9,a,p),q)
  return (v[k][n]*(1-p)+v[k+1][n]*p)*(1-q)+(v[k+9][n]*(1-p)+v[k+10][n]*p)*q
 }
 let flow=$('#flow'),ctx=flow.getContext('2d'),pts=[],last=0
 let drops=[],activeLayer=null
 function rainFrame(W,H,o,z,dt){
  ctx.clearRect(0,0,W,H)
- const count=Math.min(2400,Math.ceil(W*H/410))
+ const count=Math.min(2400,Math.ceil(W*H/970))
  const dx=8/(z.x-o.x),dy=4/(z.y-o.y)
  if(!Number.isFinite(dx+dy))return
  ctx.save()
@@ -612,7 +645,7 @@ function rainFrame(W,H,o,z,dt){
  const u=(d.x-o.x)*dx,v=(d.y-o.y)*dy
  if(u<0||v<0||u>8||v>4){d.age=d.life;continue}
  const mm=sample(u,v,1)
- if(!(mm>=.05)){d.age=d.life;continue}
+ if(!(mm>=.1)){d.age=d.life;continue}
  // Density represents the daily accumulation, not observed rainfall per hour.
  const intensity=Math.min(1,Math.log1p(mm)/Math.log(41))
  if(d.threshold>.075+.925*intensity)continue
@@ -622,10 +655,10 @@ function rainFrame(W,H,o,z,dt){
  const length=2.5+4*d.depth+4*intensity
  const alpha=Math.max(0,Math.min(1,d.age*9,(d.life-d.age)*7))
  d.y+=speed*dt;d.x+=speed*dt*tilt
- ctx.globalAlpha=alpha*(.32+.38*d.depth)
+ ctx.globalAlpha=alpha*(.22+.31*d.depth)
  ctx.strokeStyle='#b2eaff';ctx.lineWidth=.65+d.depth*.7
  ctx.beginPath();ctx.moveTo(d.x-tilt*length,d.y-length);ctx.lineTo(d.x,d.y);ctx.stroke()
- ctx.fillStyle='#fff';ctx.globalAlpha=alpha*.9
+ ctx.fillStyle='#fff';ctx.globalAlpha=alpha*.65
  ctx.beginPath();ctx.arc(d.x,d.y,.65+.57*d.depth,0,Math.PI*2);ctx.fill()
  }
  ctx.restore()
@@ -728,6 +761,17 @@ async function getHours(retry=false){
 const fullWeek=matchMedia('(min-width:1280px)')
 fullWeek.addEventListener('change',()=>{if(view&&hourly)hoursTable()})
 function syncHours(){
+ if(view&&hourly){
+  $('#status').textContent='Hora local · '+(members().length===4?'Promedio de 4 modelos · Estado más frecuente':model.value)+' · Lluvia en las 3 h siguientes · Consulta '+new Date(data.at).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})
+ const date=data.daily.time[index]
+ const intervals=hourly.time.flatMap((time,i)=>time.startsWith(date)&&Number(time.slice(11,13))%3===0?[hourly.totals[i]]:[])
+ const daily=mean(valuesAt(data.daily,keys[2],index,members()))
+ if(intervals.length===8&&intervals.every(Number.isFinite)&&Number.isFinite(daily)){
+ const sum=intervals.reduce((a,b)=>a+b,0)
+ if(Math.abs(sum-daily)>.1)$('#status').textContent='Diario '+fmt(daily,' mm')+' · Suma horaria '+fmt(sum,' mm')+' · '+model.value
+ }
+ }
+
  document.querySelectorAll('[data-day].day').forEach(b=>{const active=+b.dataset.day===index;b.classList.toggle('chosen',active);b.setAttribute('aria-pressed',active)})
 }
 function hoursTable(){
@@ -736,7 +780,7 @@ function hoursTable(){
  let now=localStamp(data.timezone)
  let labels=['','Hora<span class="paired"> · Estado</span>','Estado','<span class="separate">Temperatura</span><span class="paired">T° / Sens.</span>','Sens. térmica','Lluvia / 3 h','Viento','Ráfagas','Dirección'],speed=unit===1?'km/h':'kt',units=['','','','°C','°C','mm',speed,speed,'','']
  for(let [d,date] of days.entries()){
- rows[0]+=dayHeader(d,!fullWeek.matches)
+ rows[0]+=dayHeader(d,!fullWeek.matches,true)
  if(!fullWeek.matches&&d!==index)continue
  for(let h=0;h<24;h+=3){
  let stamp=date+'T'+String(h).padStart(2,'0'),j=hourly.time.indexOf(stamp+':00'),[t,f,r,c,s,g,a,light]=hk.map(k=>hourly[k]?.[j])
@@ -757,7 +801,7 @@ function hoursTable(){
  return fullWeek.matches?'':'<span class="paired">'+value+(members().length===4&&n<4?'<sup>'+n+'/4</sup>':'')+'</span>'
  }
  item(1,h+inline(icon+'<span class="condition">'+state+'</span>',hk[3]))
- item(2,icon);item(3,fmt(t)+inline(fmt(f),hk[1]));item(4,fmt(f));item(5,total==null?'—':total===0?'':total<.05?'&lt;0,1':fmt(total,' mm').replace(' mm',''))
+ item(2,icon);item(3,fmt(t)+inline(fmt(f),hk[1]));item(4,fmt(f));item(5,total==null?'—':total===0?'<span class="zero-mm">0</span>':total<.05?'&lt;0,1':fmt(total,' mm').replace(' mm',''))
  for(let [i,v] of [[6,s],[7,g]])item(i,(v==null?'—':Math.round(v*unit))+(i===6?inline(arrow,hk[6]):''),v==null?'':'background:'+tone(v))
  item(8,arrow)
  points.push(t);count++
@@ -773,7 +817,7 @@ function hoursTable(){
  tl.innerHTML='<div class="sheet '+(fullWeek.matches?'allHours':'oneDay')+'" ><svg class="curve" viewBox="0 0 '+count*48+' 175" preserveAspectRatio="none"><defs><linearGradient id="heat" x2="0" y2="1"><stop stop-color="#dda4ed" stop-opacity=".65"/><stop offset="1" stop-color="#f9b6cd" stop-opacity=".05"/></linearGradient></defs><path d="'+path+'" fill="url(#heat)"/></svg>'+rows.map((r,i)=>'<div class="line r'+i+'"><div class="label"><div>'+labels[i]+'</div>'+([6,7].includes(i)?'<button class="unit" title="Cambiar unidades">'+units[i]+'</button>':'<span>'+units[i]+'</span>')+'</div>'+r+'</div>').join('')+'</div>'
  tl.querySelectorAll('.unit').forEach(b=>b.onclick=()=>{unit=unit===1?1/1.852:1;hoursTable()})
  syncHours()
- $('#status').textContent='Hora local · '+(members().length===4?'Promedio de 4 modelos · Estado más frecuente':model.value)+' · Lluvia en las 3 h siguientes · Consulta '+new Date(data.at).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})
+
 }
 function updateSelectedHours(){
  if(view&&hourly&&!fullWeek.matches)hoursTable()
@@ -880,3 +924,114 @@ function widthChange(e){if(!e.matches)toggleMap(false)}
 if(mobileWidth.addEventListener)mobileWidth.addEventListener('change',widthChange)
 else mobileWidth.addListener(widthChange)
 window.addEventListener('online',()=>{if(hourRetry||forecastRetry)load(place)})
+
+// Avisos a corto plazo. Keep CAP polygons separate from forecast interpolation.
+const stormPane=map.createPane('storms')
+stormPane.style.zIndex=465
+const stormGroup=L.layerGroup().addTo(map)
+const stormUI=document.createElement('div')
+stormUI.id='storms'
+stormUI.innerHTML='<button id="stormBtn" aria-expanded="false" aria-controls="stormList" title="Avisos de tormentas del SMN en Argentina"><svg viewBox="0 0 24 24"><path d="M12 3 2 21h20ZM12 9v5m0 3v1"/></svg><span>SMN …</span></button><div id="stormList" hidden></div>'
+$('#top').append(stormUI)
+const stormList=$('#stormList'),stormBtn=$('#stormBtn')
+let stormData,stormBusy=false,stormKey='',stormFailed=false
+function stormOpen(open){
+ stormList.hidden=!open
+ stormBtn.setAttribute('aria-expanded',open)
+}
+stormBtn.onclick=()=>stormOpen(stormList.hidden)
+document.addEventListener('click',e=>{if(!stormUI.contains(e.target))stormOpen(false)})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')stormOpen(false)})
+function parseStorms({at,docs,partial}){
+ if(!Number.isFinite(at)||at>Date.now()+60000||Date.now()-at>900000||!Array.isArray(docs))throw Error('RSS')
+ const entries=[],removed=new Set()
+ const nodes=(root,k)=>Array.from(root.getElementsByTagNameNS('*',k))
+ const read=(root,k)=>nodes(root,k)[0]?.textContent.trim()||''
+ for(const {xml,url} of docs){
+ try{
+ if(!/^https:\/\/ssl\.smn\.gob\.ar\/feeds\/CAP\/avisocortoplazo\/\d{4}_\d\d_\d\d_\d{4}_cap_es\.xml$/.test(url))throw Error()
+ const doc=new DOMParser().parseFromString(xml,'application/xml')
+ if(doc.documentElement.localName!=='alert'||!read(doc,'identifier'))throw Error()
+ if(read(doc,'status')!=='Actual'||read(doc,'scope')!=='Public')continue
+ const type=read(doc,'msgType')
+ if(type==='Update'||type==='Cancel')for(const ref of read(doc,'references').split(/\s+/))removed.add(ref.split(',')[1])
+ if(!['Alert','Update'].includes(type))continue
+ const sent=read(doc,'sent'),stamp=Date.parse(sent)
+ // Some feeds put UTC clock values in -03:00 fields. Only switch when
+ // issuance would be in the future and UTC matches the SMN filename.
+ const utc=Date.parse(sent.slice(0,19)+'Z')
+ const name=sent.slice(0,16).replaceAll('-','_').replace('T','_').replace(':','')
+ const shift=stamp>at+60000&&utc<=at&&url.endsWith('/'+name+'_cap_es.xml')?stamp-utc:0
+ for(const info of nodes(doc,'info')){
+ if(!/tormenta/i.test(read(info,'event')+' '+read(info,'headline')))continue
+ const start=Date.parse(read(info,'onset')||read(info,'effective')||sent)-shift
+ const end=Date.parse(read(info,'expires'))-shift
+ if(!Number.isFinite(start+end)||end<=start||!nodes(info,'polygon').length)throw Error()
+ for(const area of nodes(info,'area')){
+ const rings=nodes(area,'polygon').map(p=>p.textContent.trim().split(/\s+/).map(pair=>{
+ const a=pair.split(',')
+ if(a.length!==2||a.some(x=>!x||!Number.isFinite(+x))||Math.abs(+a[0])>90||Math.abs(+a[1])>180)throw Error()
+ return a.map(Number)
+ }))
+ if(!rings.length||rings.some(r=>r.length<4||String(r[0])!==String(r.at(-1))))throw Error()
+ entries.push({id:read(doc,'identifier'),title:read(info,'headline')||read(info,'event'),zone:read(area,'areaDesc'),rings,start,end,url})
+ }
+ }
+ }catch{partial=true}
+ }
+ return {at,partial,entries:entries.filter(x=>!removed.has(x.id))}
+}
+function showStorms(){
+ const now=Date.now(),fresh=stormData&&now-stormData.at<900000
+ const alerts=fresh?stormData.entries.filter(a=>a.start<=now&&now<a.end):[]
+ const today=!!isToday(),partial=stormFailed||stormData?.partial
+ const key=JSON.stringify([today,fresh&&stormData.at,partial,alerts])
+ if(key===stormKey)return
+ stormKey=key
+ stormGroup.clearLayers()
+ stormList.replaceChildren()
+ stormBtn.classList.toggle('active',alerts.length>0)
+ $('#stormBtn span').textContent='SMN '+(fresh?(alerts.length||!partial?alerts.length:'')+(partial?'*':''):stormFailed||stormData?'—':'…')
+ function line(tag,txt,root=stormList){
+ const el=document.createElement(tag);el.textContent=txt;root.append(el);return el
+ }
+ line('b','Tormentas ahora · Argentina')
+ line('small',!fresh?(stormFailed||stormData?'Avisos sin actualizar':'Consultando al SMN…'):partial?'Datos incompletos del SMN':alerts.length?'Avisos a corto plazo · SMN':'Sin avisos a corto plazo por tormentas')
+ if(fresh)line('small','Fuente actualizada a las '+new Date(stormData.at).toLocaleTimeString('es-AR',{timeZone:'America/Argentina/Buenos_Aires',hour:'2-digit',minute:'2-digit'})+' (Argentina)')
+ for(const a of alerts){
+ const row=line('button',a.zone||a.title)
+ line('small',a.title,row)
+ const link=line('a','Ver aviso oficial ↗')
+ link.href=a.url;link.target='_blank';link.rel='noopener'
+ const bounds=L.latLngBounds(a.rings.flat())
+ row.onclick=()=>{
+ if(!isToday()){index=0;render();updateSelectedHours()}
+ stormOpen(false);map.fitBounds(bounds,{padding:[55,55],maxZoom:9})
+ }
+ if(!today)continue
+ for(const ring of a.rings){
+ const opts={pane:'storms',bubblingMouseEvents:false,smoothFactor:0}
+ L.polygon(ring,{...opts,weight:5,color:'#321b28',opacity:.85,fill:false,interactive:false}).addTo(stormGroup)
+ const poly=L.polygon(ring,{...opts,color:/ROJ[OA]/i.test(a.title)?'#ff4949':'#ffae36',weight:2.6,fillOpacity:.15}).addTo(stormGroup)
+ poly.on('click',()=>{stormOpen(true);row.focus({preventScroll:true});stormList.scrollTop=row.offsetTop-45})
+ }
+ }
+ const official=line('a','Consultar SMN Argentina ↗')
+ official.href='https://www.smn.gob.ar/alertas';official.target='_blank';official.rel='noopener'
+}
+async function refreshStorms(){
+ if(stormBusy||document.hidden)return
+ stormBusy=true
+ try{
+ const url=location.protocol==='file:'||location.hostname.endsWith('github.io')?'https://clima.lucasvicente.chatgpt.site/avisos':'/avisos'
+ const res=await timedRequest(url,16000,'no-store')
+ stormData=parseStorms(await res.json());stormFailed=false
+ }catch{stormFailed=true}
+ finally{stormBusy=false;showStorms()}
+}
+refreshStorms()
+setInterval(refreshStorms,180000)
+setInterval(showStorms,10000)
+$('#refresh').addEventListener('click',refreshStorms)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){showStorms();refreshStorms()}})
+window.addEventListener('online',refreshStorms)

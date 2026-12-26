@@ -65,3 +65,13 @@ assert(dropsPainted>0)
 dropsPainted=0;mm=0;step()
 assert.equal(dropsPainted,0)
 console.log('OK: ciclo IR, pausa y gotas en zonas húmedas y secas')
+
+const sampleRain=new Function('grid',part('function smoothMM','let flow=')+';return sample')
+const rainGrid={values:Array.from({length:45},(_,i)=>[0,i===22?30:0])}
+const mmAt=sampleRain(rainGrid)
+for(let j=0;j<=80;j++)for(let i=0;i<=160;i++){
+ const val=mmAt(i/20,j/20,1)
+ assert(val>=0&&val<=30)
+ if(i%20===0&&j%20===0)assert.equal(val,rainGrid.values[j/20*9+i/20][1])
+}
+console.log('OK: contornos de precipitación sin extremos artificiales')

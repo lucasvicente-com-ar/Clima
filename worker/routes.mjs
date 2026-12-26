@@ -3,6 +3,7 @@ const cache=new Map()
 export default {
  async fetch(request){
  const path=new URL(request.url).pathname
+ if(path==="/avisos")return stormFeed()
  if(path.startsWith("/meteo/"))return weatherRequest(request)
  if(Object.hasOwn(routes,path)){
  let item=cache.get(path)
