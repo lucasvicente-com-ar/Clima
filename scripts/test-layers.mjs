@@ -85,3 +85,33 @@ assert.equal(specFor(true).jobs[0].z,7)
 assert.equal(specFor(false).jobs[0].z,6)
 assert.notEqual(specFor(false).rect,specFor(true).rect)
 console.log('OK: resolución y separación de GeoColor e IR')
+
+const fixedGrid={point:()=>{},key:'field',zone:'UTC',day:'2026-12-26',zoom:7,bounds:{contains:b=>b.inside}}
+const specAt=new Function('grid','mode','map','data',part('function rainCoverage','async function fetchGrid')+';return [gridSpec().key,usable(grid)]')
+for(const zoom of [7,8,9,10,11,7]){
+ const currentMap={getZoom:()=>zoom,getBounds:()=>({inside:true})}
+ assert.deepEqual(specAt(fixedGrid,1,currentMap,{timezone:'UTC',daily:{time:[fixedGrid.day]}}),['field',true])
+}
+const rainTile=new Function('L','map','document','pal','scales','g',
+ part('function rainLayer','function sample(')+';return rainLayer(g)')
+const canvasFactory={createElement(){
+ const context={
+ createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+ putImageData(img){this.img=img}
+ }
+ return {getContext:()=>context}
+}}
+const tileLayer=rainTile({gridLayer:()=>({})},{project:(p,z)=>({x:p*256*2**z,y:p*256*2**z})},canvasFactory,
+ [null,['#ff0000','#00ff00']],[null,[1,12]],{values:rainGrid.values,bounds:{getNorthWest:()=>0,getSouthEast:()=>1}})
+for(const z of [0,1,2]){
+ const side=2**z
+ const x=Math.floor(side/2),y=x
+ const tile=tileLayer.createTile({x,y,z})
+ const rgba=tile.getContext().img.data
+ for(let j=0;j<512;j+=19)for(let i=0;i<512;i+=17){
+ const mm=mmAt((x+(i+.5)/512)*8/side,(y+(j+.5)/512)*4/side,1)
+ const offset=(j*512+i)*4
+ assert.deepEqual([...rgba.slice(offset,offset+4)],mm>=12?[0,255,0,211]:mm>=1?[255,0,0,211]:[0,0,0,0])
+ }
+}
+console.log('OK: misma grilla y bandas geográficas al cambiar el zoom')
