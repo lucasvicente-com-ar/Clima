@@ -66,10 +66,12 @@ La máxima resulta de **(29 + 24 + 33 + 26) ÷ 4 = 28 °C**. La app calcula con 
 |---|---|
 | Temperatura | Máxima diaria en °C. La tabla horaria también incluye la sensación térmica. |
 | Viento | Velocidad máxima diaria y dirección predominante. Las líneas animadas representan el flujo. |
-| Lluvia → Pronóstico mm | Precipitación acumulada prevista para el día seleccionado. |
+| Lluvia → Pronóstico mm | Las gotas representan el acumulado previsto para el día seleccionado. A mayor cantidad de milímetros, aparecen más gotas. El movimiento es ilustrativo y no indica que esté lloviendo ahora. |
 | Lluvia → Satélite IR | Nubosidad observada por GOES-Este en el canal infrarrojo 13. La leyenda indica la hora de la imagen en Argentina. |
 
-Al elegir **Lluvia** para hoy se abre el satélite. Para ver cuánta lluvia se espera, tocá **Pronóstico mm**. El infrarrojo muestra nubes y no mide la precipitación en superficie.
+Al elegir **Lluvia** para hoy se abre el satélite. El reproductor busca siete imágenes separadas por diez minutos, hasta la última escena disponible. Podés pausar la animación y recorrer las tomas con la barra de tiempo. Si falta una imagen completa, el visor la omite, indica cuántas recibió y vuelve a intentar la descarga.
+
+Para ver cuánta lluvia se espera, tocá **Pronóstico mm**. El infrarrojo muestra nubes y no mide la precipitación en superficie.
 
 ## Argentina y Paraguay
 

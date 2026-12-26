@@ -31,3 +31,37 @@ await assert.rejects(run(async()=>{throw Error()}),/incompleto/)
 let retry=0
 assert.equal((await run(async()=>{if(!retry++)throw Error();return {image:{}}})).coarse,false)
 console.log('OK: 3 layers, missing samples, coarse grid, tile retry, fallback and full failure')
+
+// Reproduce únicamente cuadros completos y se detiene si cambia la vista.
+const player=new Function('displayIR','setTimeout','clearTimeout',`
+ let ir=true,irBusy=false,autoIR=true,moving=false,frames=Array(7),frameIndex=6,irTimer
+ const paused=()=>false
+ ${part('function runIR()', 'function toggleIR()')}
+ return {runIR,stop:()=>autoIR=false,select:i=>frameIndex=i}
+`)
+let pending,shown=[]
+const playback=player(i=>{shown.push(i);playback.select(i)},fn=>{pending=fn},()=>{})
+playback.runIR()
+for(let i=0;i<7;i++)pending()
+assert.deepEqual(shown,[0,1,2,3,4,5,6])
+playback.stop()
+pending()
+assert.equal(shown.length,7)
+
+const simulate=new Function('ctx','sample','Math',`
+ const mark={getElement:()=>null}
+ ${part('let drops=[]','function tick(ms)')}
+ return rainFrame
+`)
+let dropsPainted=0,mm=0
+const ctx={save(){},restore(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},arc(){},fill(){dropsPainted++}}
+const paint=simulate(ctx,(_x,_y,n)=>n===1?mm:0,{__proto__:Math,random:()=>.5})
+const step=()=>paint(100,100,{x:0,y:0},{x:100,y:100},.033)
+step()
+assert.equal(dropsPainted,0)
+mm=30
+step()
+assert(dropsPainted>0)
+dropsPainted=0;mm=0;step()
+assert.equal(dropsPainted,0)
+console.log('OK: ciclo IR, pausa y gotas en zonas húmedas y secas')
