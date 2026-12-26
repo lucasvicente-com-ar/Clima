@@ -304,6 +304,9 @@ function gridValues(g,k,ms){
 }
 const irRoot='https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Band13_Clean_Infrared/default/'
 const irTiles='/GoogleMapsCompatible_Level6/'
+const geoRoot=irRoot.replace('Band13_Clean_Infrared','GeoColor')
+const geoTiles='/GoogleMapsCompatible_Level7/'
+let geo=true
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 let frames=[],frameIndex=0,irTimer,selectedIR=null,autoIR=!motion.matches
 const frameCount=7,stepIR=600000
@@ -311,14 +314,15 @@ const timeIR=new Intl.DateTimeFormat('es-AR',{timeZone:'America/Argentina/Buenos
 let ir=false,irLayer,irDate,irJob=0,irProblem='',irBusy=false,lastCheck=0
 const rainCtl=document.createElement('div')
 rainCtl.id='rainCtl';rainCtl.hidden=true
-rainCtl.innerHTML='<button id="obs" title="Última imagen infrarroja de GOES-Este">Satélite IR</button><button id="mm">Pronóstico mm</button>'
+rainCtl.innerHTML='<button id="geo" title="GOES-Este · GeoColor">Satélite HD</button><button id="obs" title="Última imagen infrarroja de GOES-Este">IR 13</button><button id="mm">Pronóstico mm</button>'
 $('#top').append(rainCtl)
 function isToday(){
  return data&&data.daily.time[index]===localStamp(data.timezone).slice(0,10)
 }
 function rainControls(){
  rainCtl.hidden=mode!==1
- $('#obs').setAttribute('aria-pressed',ir)
+ $('#geo').setAttribute('aria-pressed',ir&&geo)
+ $('#obs').setAttribute('aria-pressed',ir&&!geo)
  $('#mm').setAttribute('aria-pressed',!ir)
 }
 function stopIR(){
@@ -326,7 +330,8 @@ function stopIR(){
  if(irLayer)irLayer.remove()
  irLayer=null;irDate=null;irProblem=''
 }
-function openIR(){
+function openIR(useGeo=geo){
+ if(geo!==useGeo){stopIR();geo=useGeo;latest=null}
  if(clock)play()
  if(ir){updateIR(true);return}
  if(data&&!isToday()){
@@ -336,24 +341,34 @@ function openIR(){
  }
  gridId++;clearTimeout(delay);clearTimeout(gridRetry);ir=true;render();updateIR()
 }
-$('#obs').onclick=openIR
+$('#obs').onclick=()=>openIR(false)
+$('#geo').onclick=()=>openIR(true)
 $('#mm').onclick=()=>{stopIR();render();gridLoad()}
 function showIR(){
  if(layer){layer.remove();layer=null}
- if(map.hasLayer(mark))mark.remove()
+ if(geo){
+ const label=document.createElement('span')
+ label.textContent=place.name
+ mark.setLatLng([place.latitude,place.longitude]).setIcon(L.divIcon({className:'sat-point',iconSize:[0,0],html:label.outerHTML}))
+ if(!map.hasLayer(mark))mark.addTo(map)
+ }else if(map.hasLayer(mark))mark.remove()
  const legend=$('#key')
  if(!$('#irRange')){
  legend.innerHTML='<a target="_blank" rel="noopener" href="https://worldview.earthdata.nasa.gov/?l=GOES-East_ABI_Band13_Clean_Infrared">GOES-Este · IR 13 · NASA GIBS</a><div class="irTime"><b></b><span></span></div><div class="irLine"><button id="irToggle"></button><input type="range" min="0" step="1" id="irRange" aria-label="Hora de imagen satelital"></div><small></small>'
  $('#irToggle').onclick=toggleIR
  $('#irRange').oninput=e=>{autoIR=false;clearTimeout(irTimer);selectedIR=frames[+e.target.value]?.at;displayIR(+e.target.value)}
  }
- const time=irDate?timeIR.format(irDate)+' (AR)':'Buscando imagen…'
+ const link=legend.querySelector('a')
+ link.textContent='GOES-Este · '+(geo?'GeoColor HD':'IR 13')+' · NASA GIBS'
+ link.href='https://worldview.earthdata.nasa.gov/?l=GOES-East_ABI_'+(geo?'GeoColor':'Band13_Clean_Infrared')
+ const gap=frameIndex>0?(frames[frameIndex]?.at-frames[frameIndex-1]?.at)/60000:0
+ const time=irDate?timeIR.format(irDate)+' (AR)'+(gap>10?' · +'+gap+' min':''):'Buscando imagen…'
  legend.querySelector('b').textContent=irDate||irBusy?time:'Sin imagen'
  legend.querySelector('.irTime span').textContent=irBusy?'Carga '+frames.length+'/'+frameCount:frames.length?(frameIndex+1)+' / '+frames.length:''
  const range=$('#irRange')
  range.max=Math.max(0,frames.length-1);range.value=frameIndex;range.disabled=frames.length<2
  range.setAttribute('aria-valuetext',time)
- legend.querySelector('small').textContent=irProblem||(irBusy?'Cargando secuencia…':irLayer?.coarse?'Resolución reducida':'Nubosidad · No mide lluvia en mm')
+ legend.querySelector('small').textContent=irProblem||(irBusy?'Cargando secuencia…':(irLayer?.coarse||irLayer?.reduced)?'Resolución reducida':geo?'Color diurno · Composición nocturna':'Nubosidad · No mide lluvia en mm')
  syncPlay()
 }
 function syncPlay(){
@@ -396,12 +411,14 @@ const tiles=new Map()
 let latest=null,irRetry,irView=''
 function irSpec(){
  const b=map.getBounds()
- let z=Math.min(6,map.getZoom())
+ const maxZoom=geo?7:6
+ const target=Math.min(maxZoom,map.getZoom()+(window.devicePixelRatio>1?1:0))
+ let z=target
  // Bound memory for the seven decoded images on high-resolution displays.
  while(z>3){
  const lo=map.project(b.getNorthWest(),z).divideBy(256).floor()
  const hi=map.project(b.getSouthEast(),z).divideBy(256).ceil()
- if((hi.x-lo.x)*(hi.y-lo.y)<=12)break
+ if((hi.x-lo.x)*(hi.y-lo.y)<=40)break
  z--
  }
  const nw=map.project(b.getNorthWest(),z).divideBy(256).floor()
@@ -409,15 +426,16 @@ function irSpec(){
  const bounds=L.latLngBounds(map.unproject(nw.multiplyBy(256),z),map.unproject(se.multiplyBy(256),z))
  const jobs=[]
  for(let y=nw.y;y<se.y;y++)for(let x=nw.x;x<se.x;x++)jobs.push({x,y,z})
- const rect=[z,nw.x,nw.y,se.x,se.y].join('/')
- return {jobs,bounds,nw,se,rect}
+ const rect=[geo,z,nw.x,nw.y,se.x,se.y].join('/')
+ return {jobs,bounds,nw,se,rect,reduced:z<target}
 }
 async function getTile(z,x,y,stamp){
- const key=[stamp,z,y,x].join('/')
+ const hd=geo
+ const key=[hd,stamp,z,y,x].join('/')
  if(tiles.has(key))return tiles.get(key)
  return once(key,async()=>{
- const url=irRoot+stamp+irTiles+z+'/'+y+'/'+x+'.png'
- let res=await meteo(url,9500,stamp==='default'?'no-store':'default')
+ const url=(hd?geoRoot:irRoot)+stamp+(hd?geoTiles:irTiles)+z+'/'+y+'/'+x+'.png'
+ let res=await (hd?timedRequest:meteo)(url,14000,stamp==='default'?'no-store':'default')
  if(!res.ok)throw Error('IR '+res.status)
  const actual=res.headers.get('layer-time-actual')
  if(!actual||!Number.isFinite(Date.parse(actual))||stamp!=='default'&&Date.parse(actual)!==Date.parse(stamp))throw Error('Hora IR')
@@ -432,10 +450,10 @@ async function getTile(z,x,y,stamp){
  if(!sample.getImageData(0,0,12,12).data.some((v,i)=>i%4===3&&v>0))throw Error('Sector vacío')
  }finally{URL.revokeObjectURL(src)}
  const result={image,stamp:actual}
- return remember(tiles,[actual,z,y,x].join('/'),result,96)
+ return remember(tiles,[hd,actual,z,y,x].join('/'),result,96)
  })
 }
-async function irStamp(jobs){
+async function irStamp(jobs,valid){
  if(latest&&Date.now()-latest.checked<280000)return latest.stamp
  const mid=map.project(map.getCenter(),jobs[0].z).divideBy(256)
  const distance=p=>Math.hypot(p.x+.5-mid.x,p.y+.5-mid.y)
@@ -443,9 +461,10 @@ async function irStamp(jobs){
  for(let p of [center,{z:5,x:10,y:18}]){
  try{
  let {stamp}=await getTile(p.z,p.x,p.y,'default')
+ if(!valid())return
  latest={stamp,checked:Date.now()}
  return stamp
- }catch{}
+ }catch{if(!valid())return}
  }
  if(latest&&Date.now()-Date.parse(latest.stamp)<7200000)return latest.stamp
  throw Error('Sin hora IR')
@@ -464,6 +483,7 @@ async function mosaic(spec,stamp,valid){
  catch{
  if(!valid())return
  await wait(350)
+ if(!valid())return
  result=await getTile(z,x,y,stamp)
  }
  context.drawImage(result.image,dx,dy)
@@ -480,7 +500,11 @@ async function mosaic(spec,stamp,valid){
  await Promise.all(Array.from({length:Math.min(6,jobs.length)},worker))
  if(failed||!valid())throw Error('Mosaico incompleto')
  const image=new Image()
- await imageReady(image,canvas.toDataURL('image/png'))
+ const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
+ canvas.width=canvas.height=0
+ if(!png||!valid())throw Error('Imagen descartada')
+ const url=URL.createObjectURL(png)
+ try{await imageReady(image,url)}finally{URL.revokeObjectURL(url)}
  return {image,coarse}
 }
 async function updateIR(force=false){
@@ -499,10 +523,10 @@ async function updateIR(force=false){
  }
  irBusy=true;lastCheck=Date.now();irProblem='';showIR()
  try{
- const end=Date.parse(await irStamp(spec.jobs))
+ const end=Date.parse(await irStamp(spec.jobs,valid))
  if(!valid())return
  const previous=frames.slice()
- if(!force&&previous.length===frameCount&&previous.at(-1).at===end&&!previous.some(f=>f.overlay.coarse)){
+ if(!force&&previous.length===frameCount&&previous.at(-1).at===end&&previous[0].at===end-(frameCount-1)*stepIR&&!previous.some(f=>f.overlay.coarse)){
  irProblem='';return
  }
  const sequence=[]
@@ -515,8 +539,9 @@ async function updateIR(force=false){
  const stamp=new Date(at).toISOString().replace('.000Z','Z')
  const {image,coarse}=await mosaic(spec,stamp,valid)
  if(!valid())return
- const overlay=L.imageOverlay(image,spec.bounds,{opacity:.91,attribution:'GOES-East · NOAA / NASA GIBS'})
+ const overlay=L.imageOverlay(image,spec.bounds,{opacity:geo?1:.91,attribution:'GOES-East · NOAA / NASA GIBS'})
  overlay.coarse=coarse
+ overlay.reduced=spec.reduced
  frame={at,overlay}
  }catch{
  if(!old&&valid()&&!again)retry.push(at)
@@ -537,6 +562,9 @@ async function updateIR(force=false){
  }
  if(!valid())return
  if(!sequence.length)throw Error('Sin escenas')
+ // A missing observation can be replaced only by an earlier, dated scene.
+ for(let n=frameCount;n<frameCount+2&&sequence.length<frameCount&&valid();n++)await loadFrame(end-n*stepIR,true)
+ if(!valid())return
  if(autoIR)displayIR(frames.length-1)
  else{
  const restored=frames.findIndex(f=>f.at===selectedIR)
@@ -548,7 +576,7 @@ async function updateIR(force=false){
  }else if(frames.some(f=>f.overlay.coarse))irRetry=setTimeout(()=>updateIR(),90000)
  }catch{
  if(!valid())return
- irProblem=irLayer?'Última secuencia disponible · Reintentando…':'Sin imagen completa · Reintentando…'
+ irProblem=irLayer?'Última secuencia disponible · Reintentando…':geo?'HD sin imagen · Probá IR 13':'IR sin imagen · Probá Satélite HD'
  irRetry=setTimeout(()=>updateIR(),25000)
  }finally{if(job===irJob&&ir){irBusy=false;showIR();runIR()}}
 }

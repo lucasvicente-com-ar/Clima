@@ -21,7 +21,7 @@ for(const mode of [0,1,2]){
  assert.equal(compute({list,stride:1},0,models),null)
 }
 let attempts=0,painted=0
-const doc={createElement:()=>({toDataURL:()=>'',getContext:()=>({drawImage(){painted++}})})}
+const doc={createElement:()=>({toBlob:done=>done(new Blob(['png'])),getContext:()=>({drawImage(){painted++}})})}
 const build=new Function('getTile','document','Image','wait','const imageReady=async()=>{};'+part('async function mosaic','async function updateIR')+';return mosaic')
 const spec={nw:{x:0,y:0},se:{x:2,y:1},jobs:[{x:0,y:0,z:6},{x:1,y:0,z:6}]}
 const run=fn=>build(fn,doc,class{async decode(){}},async()=>{})(spec,'frame',()=>true)
@@ -75,3 +75,13 @@ for(let j=0;j<=80;j++)for(let i=0;i<=160;i++){
  if(i%20===0&&j%20===0)assert.equal(val,rainGrid.values[j/20*9+i/20][1])
 }
 console.log('OK: contornos de precipitación sin extremos artificiales')
+
+const plan=new Function('geo','map','L','window',part('function irSpec()', 'async function getTile')+';return irSpec()')
+const fakeMap={getZoom:()=>7,getBounds:()=>({getNorthWest:()=>0,getSouthEast:()=>1}),
+ project:(p,z)=>({divideBy:()=>({floor:()=>({x:0,y:0,multiplyBy(){}}),ceil:()=>({x:Math.ceil(7*2**(z-7)),y:4,multiplyBy(){}})})}),unproject:()=>0}
+const specFor=hd=>plan(hd,fakeMap,{latLngBounds:()=>0},{devicePixelRatio:2})
+assert.equal(specFor(true).jobs.length,28)
+assert.equal(specFor(true).jobs[0].z,7)
+assert.equal(specFor(false).jobs[0].z,6)
+assert.notEqual(specFor(false).rect,specFor(true).rect)
+console.log('OK: resolución y separación de GeoColor e IR')

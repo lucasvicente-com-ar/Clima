@@ -67,9 +67,10 @@ La máxima resulta de **(29 + 24 + 33 + 26) ÷ 4 = 28 °C**. La app calcula con 
 | Temperatura | Máxima diaria en °C. La tabla horaria también incluye la sensación térmica. |
 | Viento | Velocidad máxima diaria y dirección predominante. Las líneas animadas representan el flujo. |
 | Lluvia → Pronóstico mm | Las franjas verdes, amarillas, anaranjadas, rojas y bordó representan el acumulado interpolado del día. Por debajo de 0,1 mm el mapa queda transparente. A mayor cantidad de milímetros, aparecen más gotas. El movimiento es ilustrativo y no indica que esté lloviendo ahora. |
-| Lluvia → Satélite IR | Nubosidad observada por GOES-Este en el canal infrarrojo 13. La leyenda indica la hora de la imagen en Argentina. |
+| Lluvia → Satélite HD | GeoColor de GOES-Este, con color diurno y composición nocturna. Resolución nominal de la capa de 1 km. |
+| Lluvia → IR 13 | Nubosidad observada por GOES-Este en el canal infrarrojo 13. La leyenda indica la hora de la imagen en Argentina. |
 
-Al elegir **Lluvia** para hoy se abre el satélite. El reproductor busca siete imágenes separadas por diez minutos, hasta la última escena disponible. Podés pausar la animación y recorrer las tomas con la barra de tiempo. Si falta una imagen completa, el visor la omite, indica cuántas recibió y vuelve a intentar la descarga.
+Al elegir **Lluvia** para hoy se abre Satélite HD. Cambiá a **IR 13** para ver el infrarrojo. La selección se mantiene durante la sesión. Cada capa usa su propia hora de captura. La versión HD puede consumir más datos. El visor ajusta la resolución al zoom y al tamaño de pantalla, con un máximo de 40 teselas por imagen. El reproductor busca siete imágenes separadas por diez minutos. Si falta alguna, busca hasta dos tomas anteriores y marca los saltos de tiempo junto a la hora real. Podés pausar la animación y recorrer las tomas con la barra de tiempo. Si falta una imagen completa, el visor la omite, indica cuántas recibió y vuelve a intentar la descarga.
 
 **Avisos de tormenta del SMN (Argentina)**
 
