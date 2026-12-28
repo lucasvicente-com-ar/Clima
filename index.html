@@ -1103,11 +1103,12 @@ nav button,.tools button{height:27px;padding:0 8px;gap:6px;border-radius:6px;fon
  #rainCtl:not([hidden]){left:50%;transform:translateX(-50%)}
 }
 
-/* Acumulados diarios en bandas sobre la cartografía clara */
+/* Pronóstico puntual de precipitación */
 #map.rain-map{background:#f6f3e8}
 .rain-map .leaflet-tile-pane{z-index:200;mix-blend-mode:normal;filter:saturate(.48) brightness(1.04)}
 .rain-map .leaflet-overlay-pane{mix-blend-mode:multiply}
 #key div.rain-scale{display:grid;grid-template-columns:repeat(7,1fr);gap:0;text-align:center}
+#top:has(.rain-map) #key{width:min(243px,calc(100% - 64px))}
 #top:has(.rain-map) #key i{height:7px}
 #timeline .zero-mm{color:#6b7785;font-weight:400}
 #timeline .day .day-mm{white-space:nowrap;padding:0 2px;line-height:1.2;font-variant-numeric:tabular-nums}
@@ -1133,6 +1134,11 @@ nav button,.tools button{height:27px;padding:0 8px;gap:6px;border-radius:6px;fon
 .sat-point{pointer-events:none}
 .sat-point:before{content:'';position:absolute;left:-4px;top:-4px;width:5px;height:5px;border-radius:50%;border:2px solid white;background:#0b293e;box-shadow:0 0 4px #142239}
 .sat-point span{position:absolute;top:-9px;left:7px;color:white;font:600 11px/17px system-ui;white-space:nowrap;text-shadow:0 1px 3px black,0 0 3px black,0 0 2px #000}
+
+.mm-site span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;display:flex;align-items:center;gap:2px;padding:3px 7px;border-radius:12px;box-shadow:0 1px 4px #132c4345;outline:1px solid #ffffffce;font:650 12px/14px system-ui;font-variant-numeric:tabular-nums}
+.mm-site sup{font-size:8px}
+.mm-site.unavailable span{box-shadow:none;outline:1px dashed #677885}
+@media(max-width:650px){.mm-site span{font-size:11px;padding:2px 6px}}
 </style><body>
 <section id="top"><div id="map"></div><canvas id="flow"></canvas>
 <header><form><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" placeholder="Buscar ciudad" aria-label="Buscar ciudad" autocomplete="off"><div id="results"></div></form></header>
@@ -1402,7 +1408,7 @@ async function load(p){
  index=Math.max(0,x.daily.time.indexOf(data?.daily.time[index]))
  data=x;place=p;hourly=null;matchStation();map.setView([place.latitude,place.longitude],map.getZoom(),{animate:false});render();getHours();gridLoad()
 }
-$('#refresh').onclick=()=>{load(place);regionalFetch();updateIR(true)}
+$('#refresh').onclick=()=>{pointCache.clear();load(place);regionalFetch();updateIR(true)}
 let q=$('#query'),out=$('#results'),timer,seq=0,choices=[]
 function show(list){
  choices=list;out.replaceChildren()
@@ -1468,15 +1474,101 @@ map.on('movestart',()=>{moving=true;clearTimeout(delay)})
 map.on('moveend resize',()=>{moving=false;scheduleMap()})
 window.addEventListener('online',()=>scheduleMap(50))
 document.addEventListener('visibilitychange',()=>{if(!paused())scheduleMap(100)})
-function rainCoverage(g){
- return mode===1&&g&&g.zone===data.timezone&&g.day===data.daily.time[0]&&g.bounds.contains(map.getBounds())
+// All scales share one Web Mercator lattice. Zooming in inserts midpoints
+// without moving existing locations or recalculating their totals.
+function pointPlan(area,zoom){
+ const step=128*2**(10-Math.min(zoom,10))
+ const points=[]
+ for(let y=Math.ceil(area.min.y/step)*step;y<=area.max.y;y+=step){
+ for(let x=Math.ceil(area.min.x/step)*step;x<=area.max.x;x+=step){
+ points.push({x,y})
+ }
+ }
+ return points
+}
+const pointCache=new Map(),rainMarkers=L.layerGroup()
+let rainError=false,pointPending=false
+const pointPane=map.createPane('rainPoints')
+pointPane.style.zIndex=440
+pointPane.style.pointerEvents='none'
+function rainSites(){
+ const area={}
+ const bounds=map.getBounds()
+ area.min=map.project(bounds.getNorthWest(),10)
+ area.max=map.project(bounds.getSouthEast(),10)
+ const date=data.daily.time[0]
+ return pointPlan(area,map.getZoom()).map(({x,y})=>{
+ const location=map.unproject([x,y],10)
+ const {lat,lng}=location.wrap()
+ const coords=[lat.toFixed(4),lng.toFixed(4)]
+ return {location,coords,key:[data.timezone,date,...coords].join('|')}
+ })
+}
+function rainAmount(record,date,ms){
+ const k=record?.daily.time.indexOf(date)
+ if(k==null||k<0)return null
+ const values=valuesAt(record.daily,'precipitation_sum',k,ms)
+ if(!values.length)return null
+ const mm=mean(values)
+ const band=scales[1].reduce((b,min,i)=>mm>=min?i:b,-1)
+ return {mm,band,count:values.length}
+}
+function paintRain(){
+ const ms=members(),date=data.daily.time[index],sites=rainSites()
+ const center=map.latLngToContainerPoint([place.latitude,place.longitude])
+ const below=window.innerWidth<=1190
+ let missing=0
+ rainMarkers.clearLayers()
+ for(const site of sites){
+ const cached=pointCache.get(site.key)
+ const result=cached&&Date.now()-cached.at<3600000?rainAmount(cached,date,ms):null
+ if(!result)missing++
+ const pt=map.latLngToContainerPoint(site.location)
+ const offset=(pt.y-center.y)*(below?1:-1)
+ if(Math.abs(pt.x-center.x)<110&&offset>-17&&offset<78)continue
+ const band=result?.band??-1
+ const label=!result?'—':result.mm>0&&result.mm<.05?'&lt;0,1':fmt(result.mm,' mm').replace(' mm','')
+ const bg=band<0?'#ffffffda':pal[1][band]
+ const fg=band===2||band>=5?'#fff':'#123143'
+ const partial=result&&result.count<ms.length?'<sup>'+result.count+'/'+ms.length+'</sup>':''
+ const html='<span style="background:'+bg+';color:'+fg+'">'+label+partial+'</span>'
+ L.marker(site.location,{interactive:false,keyboard:false,icon:L.divIcon({
+ className:'mm-site'+(result?'':' unavailable'),iconSize:[0,0],html
+ }),pane:'rainPoints'}).addTo(rainMarkers)
+ }
+ if(!map.hasLayer(rainMarkers))rainMarkers.addTo(map)
+ const note=pointPending?'Cargando…':rainError?'Reintentando…':missing?'— Sin dato':'Puntos'
+ $('#key small').textContent=(ms.length===1?model.value:'Promedio')+' · '+note
+}
+async function loadRain(id){
+ const sites=rainSites(),zone=data.timezone,date=data.daily.time[0]
+ const valid=()=>id===gridId&&mode===1&&!ir&&zone===data.timezone&&date===data.daily.time[0]
+ const missing=sites.filter(s=>Date.now()-(pointCache.get(s.key)?.at||0)>900000)
+ pointPending=!!missing.length;rainError=false
+ paintRain()
+ try{
+ for(let start=0;start<missing.length;start+=45){
+ if(!valid()||moving||paused())return
+ if(blockedUntil>Date.now())throw Error()
+ const batch=missing.slice(start,start+45)
+ const axis=n=>batch.map(s=>s.coords[n]).join(',')
+ const url='https://api.open-meteo.com/v1/forecast?latitude='+axis(0)+'&longitude='+axis(1)+'&daily=precipitation_sum&models='+models.join(',')+'&timezone='+encodeURIComponent(zone)+'&forecast_days=7'
+ const raw=await once(url,async()=>await(await timedRequest(url,15000)).json())
+ const rows=Array.isArray(raw)?raw:[raw]
+ if(rows.length!==batch.length||rows.some(r=>r?.daily?.time?.[0]!==date))throw Error()
+ rows.forEach((row,i)=>remember(pointCache,batch[i].key,{daily:row.daily,at:Date.now()},1200))
+ if(valid()&&start+45<missing.length)paintRain()
+ }
+ }catch(e){
+ if(!valid())return
+ if(e.status===429)blockedUntil=Date.now()+60000
+ rainError=true
+ gridRetry=setTimeout(gridLoad,Math.max(30000,blockedUntil-Date.now()))
+ }finally{
+ if(valid()){pointPending=false;paintRain()}
+ }
 }
 function gridSpec(){
- // Keep the geographic sample locations fixed while zooming into a rain field.
- if(rainCoverage(grid)&&grid.point){
- const {point,bounds,key,zoom,zone,day}=grid
- return {point,bounds,key,zoom,zone,day}
- }
  const zoom=map.getZoom(),c=map.project(map.getCenter(),zoom),size=map.getSize()
  const dx=Math.ceil(Math.max(768,size.x*1.4)/8/32)*32,dy=Math.ceil(Math.max(512,size.y*1.5)/4/32)*32
  const left=Math.round(c.x/dx)*dx-4*dx,top=Math.round(c.y/dy)*dy-2*dy
@@ -1487,7 +1579,7 @@ function gridSpec(){
  return {point,bounds,key,zoom,zone:data.timezone,day:data.daily.time[0]}
 }
 function usable(g){
- return g&&g.zone===data.timezone&&g.day===data.daily.time[0]&&g.bounds.contains(map.getBounds())&&(mode===1||Math.abs(g.zoom-map.getZoom())<=2)
+ return g&&g.zone===data.timezone&&g.day===data.daily.time[0]&&g.bounds.contains(map.getBounds())&&Math.abs(g.zoom-map.getZoom())<=2
 }
 async function fetchGrid(spec,stride){
  const lats=[],lons=[]
@@ -1506,12 +1598,13 @@ async function fetchGrid(spec,stride){
 async function gridLoad(){
  if(!data||ir||paused()||moving)return
  clearTimeout(delay);clearTimeout(gridRetry)
- const id=++gridId,spec=gridSpec(),cached=gridCache.get(spec.key)
+ const id=++gridId
+ if(mode===1)return loadRain(id)
+ const spec=gridSpec(),cached=gridCache.get(spec.key)
  const current=()=>id===gridId&&!ir&&!moving&&!paused()&&spec.key===gridSpec().key
  if(!usable(grid)||Date.now()-grid.at>3600000)grid=null
  if(cached&&Date.now()-cached.at<3600000)grid=cached
- if(!grid&&mode===1)grid=[...gridCache.values()].reverse().find(g=>rainCoverage(g)&&Date.now()-g.at<900000)
- if(usable(grid)&&(grid.zoom===spec.zoom||mode===1)&&Date.now()-grid.at<900000&&!grid.old){
+ if(usable(grid)&&grid.zoom===spec.zoom&&Date.now()-grid.at<900000&&!grid.old){
  gridMessage='';drawMap();return
  }
  gridMessage='Actualizando…';drawMap()
@@ -1860,6 +1953,7 @@ function drawMap(){
  rainControls()
  showStorms()
  $('#map').classList.toggle('rain-map',mode===1&&!ir)
+ if(ir||mode!==1)rainMarkers.remove()
  if(ir){showIR();return}
  if(!map.hasLayer(mark))mark.addTo(map)
  if(grid&&(grid.zone!==data.timezone||grid.day!==data.daily.time[0]))grid=null
@@ -1873,6 +1967,8 @@ function drawMap(){
  bar.nextElementSibling.className='rain-scale'
  bar.nextElementSibling.firstChild.textContent='0,1'
  bar.nextElementSibling.lastChild.textContent='50+'
+ layer?.remove();layer=null
+ paintRain();return
  }
  if(!grid){
  layer?.remove();layer=null
@@ -1890,8 +1986,6 @@ function drawMap(){
  layer?.remove();layer=null;$('#key').textContent='Sin datos suficientes para este modelo y día';return
  }
  const previous=layer
- if(mode===1)layer=rainLayer(grid)
- else{
  const a=document.createElement('canvas'),w=a.width=321,h=a.height=161
  const ctx=a.getContext('2d'),img=ctx.createImageData(w,h)
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
@@ -1900,118 +1994,25 @@ function drawMap(){
  }
  ctx.putImageData(img,0,0)
  layer=L.imageOverlay(a.toDataURL(),grid.bounds,{opacity:.96})
- }
  layer.source=grid;layer.renderKey=renderKey;layer.partial=$('#key small').textContent==='Interpolación parcial'
  layer.addTo(map);previous?.remove()
 }
-// Render only visible tiles in projected coordinates. The same geographic
-// point samples the same field at every zoom, including high-DPI displays.
-function rainLayer(g){
- const values=g.values
- const result=L.gridLayer({pane:'overlayPane',bounds:g.bounds,noWrap:true,keepBuffer:1,opacity:.96,updateWhenZooming:false})
- // Pack RGBA once so drawing a pixel needs only one typed-array write.
- const bands=pal[1].map(c=>new Uint32Array(Uint8Array.from([1,3,5].map(i=>parseInt(c.slice(i,i+2),16)).concat(211)).buffer)[0])
- result.createTile=coords=>{
- const canvas=document.createElement('canvas')
- const size=canvas.width=canvas.height=512
- const ctx=canvas.getContext('2d'),img=ctx.createImageData(size,size)
- const pixels=new Uint32Array(img.data.buffer)
- const nw=map.project(g.bounds.getNorthWest(),coords.z),se=map.project(g.bounds.getSouthEast(),coords.z)
- const dx=8/(se.x-nw.x),dy=4/(se.y-nw.y)
- const left=coords.x*256-nw.x,top=coords.y*256-nw.y
- // Interpolate each of the five rows once per column, then scan vertically.
- const rows=new Float64Array(5)
- for(let x=0;x<size;x++){
- const u=(left+(x+.5)/2)*dx
- if(u<0||u>=8)continue
- const col=Math.floor(u)
- for(let j=0;j<5;j++)rows[j]=rainRow(values,col+j*9,col,u-col)
- for(let y=0;y<size;y++){
- const v=(top+(y+.5)/2)*dy
- if(v<0||v>=4)continue
- const j=Math.floor(v)
- const mm=smoothMM(rows[j?j-1:0],rows[j],rows[j+1],rows[j<3?j+2:4],v-j)
- let band=bands.length-1
- while(band>=0&&mm<scales[1][band])band--
- if(band>=0)pixels[y*size+x]=bands[band]
- }
- }
- ctx.putImageData(img,0,0)
- return canvas
- }
- return result
-}
-// Monotone cubic interpolation keeps each contour within its measured range.
-function smoothMM(a,b,c,d,t){
- const m=c-b,l=b-a,r=d-c
- const start=l*m>0?2*l*m/(l+m):0,end=m*r>0?2*m*r/(m+r):0
- return b+t*(start+t*(3*m-2*start-end+t*(start+end-2*m)))
-}
-function rainRow(v,k,x,t){
- return smoothMM(v[x?k-1:k][1],v[k][1],v[k+1][1],v[x<7?k+2:k+1][1],t)
-}
 function sample(i,j,n){
  let a=Math.min(7,Math.floor(i)),b=Math.min(3,Math.floor(j)),p=i-a,q=j-b,k=a+b*9,v=grid.values
- if(n===1)return smoothMM(rainRow(v,b?k-9:k,a,p),rainRow(v,k,a,p),rainRow(v,k+9,a,p),rainRow(v,b<3?k+18:k+9,a,p),q)
  return (v[k][n]*(1-p)+v[k+1][n]*p)*(1-q)+(v[k+9][n]*(1-p)+v[k+10][n]*p)*q
 }
 let flow=$('#flow'),ctx=flow.getContext('2d'),pts=[],last=0
-let drops=[],activeLayer=null
-function rainFrame(W,H,o,z,dt){
- ctx.clearRect(0,0,W,H)
- const count=Math.min(2400,Math.ceil(W*H/970))
- const dx=8/(z.x-o.x),dy=4/(z.y-o.y)
- if(!Number.isFinite(dx+dy))return
- ctx.save()
- ctx.lineCap='round'
- for(let i=0;i<count;i++){
- let d=drops[i]
- if(!d||d.age>=d.life||d.y>H||d.x<0||d.x>W){
- d=drops[i]={x:Math.random()*W,y:Math.random()*(H+25)-25,life:.38+Math.random()*.54,age:0,depth:Math.random(),threshold:Math.random()}
- if(!lastRain)d.age=Math.random()*d.life
- }
- d.age+=dt
- const u=(d.x-o.x)*dx,v=(d.y-o.y)*dy
- if(u<0||v<0||u>8||v>4){d.age=d.life;continue}
- const mm=sample(u,v,1)
- if(!(mm>=.1)){d.age=d.life;continue}
- // Density represents the daily accumulation, not observed rainfall per hour.
- const intensity=Math.min(1,Math.log1p(mm)/Math.log(41))
- if(d.threshold>.075+.925*intensity)continue
- const wind=sample(u,v,3)
- const tilt=Math.max(-.45,Math.min(.45,(Number.isFinite(wind)?wind:0)*.011))
- const speed=62+76*d.depth+64*intensity
- const length=2.5+4*d.depth+4*intensity
- const alpha=Math.max(0,Math.min(1,d.age*9,(d.life-d.age)*7))
- d.y+=speed*dt;d.x+=speed*dt*tilt
- ctx.globalAlpha=alpha*(.22+.31*d.depth)
- ctx.strokeStyle='#b2eaff';ctx.lineWidth=.65+d.depth*.7
- ctx.beginPath();ctx.moveTo(d.x-tilt*length,d.y-length);ctx.lineTo(d.x,d.y);ctx.stroke()
- ctx.fillStyle='#fff';ctx.globalAlpha=alpha*.65
- ctx.beginPath();ctx.arc(d.x,d.y,.65+.57*d.depth,0,Math.PI*2);ctx.fill()
- }
- ctx.restore()
- // The label is above the map but below the shared animation canvas.
- const flag=mark.getElement()?.querySelector('.flag')
- if(flag){
- const box=flag.getBoundingClientRect(),base=flow.getBoundingClientRect()
- ctx.clearRect(box.left-base.left-1,box.top-base.top-1,box.width+2,box.height+2)
- }
- lastRain=true
-}
-let lastRain=false
+let activeLayer=null
 function tick(ms){
  requestAnimationFrame(tick)
  if(ms-last<33)return
- const dt=Math.min(.065,(ms-last)/1000)
  last=ms
  let {x:W,y:H}=map.getSize()
  if(flow.width!==W||flow.height!==H||activeLayer!==layer){
- flow.width=W;flow.height=H;pts=[];drops=[];lastRain=false;activeLayer=layer
+ flow.width=W;flow.height=H;pts=[];activeLayer=layer
  }
  if(document.body.classList.contains("nomap")||!layer||!grid?.values||moving||ir||mode===0||motion.matches){ctx.clearRect(0,0,W,H);return}
  let o=map.latLngToContainerPoint(grid.bounds.getNorthWest()),z=map.latLngToContainerPoint(grid.bounds.getSouthEast())
- if(mode===1){rainFrame(W,H,o,z,dt);return}
  ctx.globalCompositeOperation='destination-out';ctx.fillStyle='rgba(0,0,0,.105)';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='source-over'
  ctx.beginPath();ctx.strokeStyle='#ffffff86';ctx.lineWidth=1.3
  for(let i=0;i<W*H/540;i++){
