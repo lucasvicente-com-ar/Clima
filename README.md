@@ -66,7 +66,7 @@ La máxima resulta de **(29 + 24 + 33 + 26) ÷ 4 = 28 °C**. La app calcula con 
 |---|---|
 | Temperatura | Máxima diaria en °C. La tabla horaria también incluye la sensación térmica. |
 | Viento | Velocidad máxima diaria y dirección predominante. Las líneas animadas representan el flujo. |
-| Lluvia → Pronóstico mm | Las franjas verdes, amarillas, anaranjadas, rojas y bordó representan el acumulado interpolado del día. Por debajo de 0,1 mm el mapa queda transparente. A mayor cantidad de milímetros, aparecen más gotas. El movimiento es ilustrativo y no indica que esté lloviendo ahora. |
+| Lluvia → Pronóstico mm | Cada punto muestra el acumulado diario previsto en milímetros para esa coordenada. Al acercar el mapa se agregan puntos intermedios. El color indica la cantidad. Un cero indica tiempo seco, «—» indica que falta el dato y una fracción indica cuántos modelos aportaron datos. |
 | Lluvia → Satélite HD | GeoColor de GOES-Este, con color diurno y composición nocturna. Resolución nominal de la capa de 1 km. |
 | Lluvia → IR 13 | Nubosidad observada por GOES-Este en el canal infrarrojo 13. La leyenda indica la hora de la imagen en Argentina. |
 
