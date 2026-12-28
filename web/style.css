@@ -440,11 +440,11 @@ nav button,.tools button{height:27px;padding:0 8px;gap:6px;border-radius:6px;fon
  #rainCtl:not([hidden]){left:50%;transform:translateX(-50%)}
 }
 
-/* Pronóstico puntual de precipitación */
-#map.rain-map{background:#f6f3e8}
-.rain-map .leaflet-tile-pane{z-index:200;mix-blend-mode:normal;filter:saturate(.48) brightness(1.04)}
+/* Precipitación acumulada de GEM */
+#map.rain-map{background:#cee1ed}
+.rain-map .leaflet-tile-pane{z-index:200;mix-blend-mode:normal;filter:grayscale(.86) contrast(1.08) brightness(1.04)}
 .rain-map .leaflet-overlay-pane{mix-blend-mode:multiply}
-#key div.rain-scale{display:grid;grid-template-columns:repeat(7,1fr);gap:0;text-align:center}
+
 #top:has(.rain-map) #key{width:min(243px,calc(100% - 64px))}
 #top:has(.rain-map) #key i{height:7px}
 #timeline .zero-mm{color:#6b7785;font-weight:400}
@@ -472,7 +472,5 @@ nav button,.tools button{height:27px;padding:0 8px;gap:6px;border-radius:6px;fon
 .sat-point:before{content:'';position:absolute;left:-4px;top:-4px;width:5px;height:5px;border-radius:50%;border:2px solid white;background:#0b293e;box-shadow:0 0 4px #142239}
 .sat-point span{position:absolute;top:-9px;left:7px;color:white;font:600 11px/17px system-ui;white-space:nowrap;text-shadow:0 1px 3px black,0 0 3px black,0 0 2px #000}
 
-.mm-site span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;display:flex;align-items:center;gap:2px;padding:3px 7px;border-radius:12px;box-shadow:0 1px 4px #132c4345;outline:1px solid #ffffffce;font:650 12px/14px system-ui;font-variant-numeric:tabular-nums}
-.mm-site sup{font-size:8px}
-.mm-site.unavailable span{box-shadow:none;outline:1px dashed #677885}
-@media(max-width:650px){.mm-site span{font-size:11px;padding:2px 6px}}
+#rainReading{padding-top:4px;margin-top:4px;border-top:1px solid #ffffff26;font-size:10px;color:#d2e3f2;font-variant-numeric:tabular-nums}
+.rain-map .leaflet-overlay-pane{pointer-events:none}

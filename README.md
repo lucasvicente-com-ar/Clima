@@ -66,7 +66,7 @@ La máxima resulta de **(29 + 24 + 33 + 26) ÷ 4 = 28 °C**. La app calcula con 
 |---|---|
 | Temperatura | Máxima diaria en °C. La tabla horaria también incluye la sensación térmica. |
 | Viento | Velocidad máxima diaria y dirección predominante. Las líneas animadas representan el flujo. |
-| Lluvia → Pronóstico mm | Cada punto muestra el acumulado diario previsto en milímetros para esa coordenada. Al acercar el mapa se agregan puntos intermedios. El color indica la cantidad. Un cero indica tiempo seco, «—» indica que falta el dato y una fracción indica cuántos modelos aportaron datos. |
+| Lluvia → Pronóstico mm | Mapa continuo del acumulado de 24 horas de GEM a 15 km. La escala indica milímetros. La leyenda muestra la hora de inicio local y el valor del mapa en la ubicación seleccionada. |
 | Lluvia → Satélite HD | GeoColor de GOES-Este, con color diurno y composición nocturna. Resolución nominal de la capa de 1 km. |
 | Lluvia → IR 13 | Nubosidad observada por GOES-Este en el canal infrarrojo 13. La leyenda indica la hora de la imagen en Argentina. |
 
@@ -77,6 +77,8 @@ Al elegir **Lluvia** para hoy se abre Satélite HD. Cambiá a **IR 13** para ver
 El botón **SMN** muestra el número de zonas con avisos a corto plazo en el país. Al tocar una zona, el mapa vuelve a hoy y la encuadra. El borde marca el polígono publicado por el SMN. Los avisos actuales son independientes de la hora del satélite y se ocultan en los días futuros. El asterisco indica datos incompletos y la raya indica que la fuente no pudo actualizarse.
 
 El HTML consulta [el servicio de avisos](https://clima.lucasvicente.chatgpt.site/avisos) cada tres minutos. El servicio lee el [canal CAP del SMN](https://ssl.smn.gob.ar/feeds/CAP/avisocortoplazo/rss_acpCAP.xml) (CC BY 4.0). Se ocultan datos de más de 15 minutos. Cuando el campo de emisión apunta al futuro respecto del RSS y coincide con la fecha UTC del archivo, se usa esa referencia UTC y la duración informada. Consultá siempre el [SMN](https://www.smn.gob.ar/alertas) para confirmar la vigencia.
+
+En **Pronóstico mm**, el mapa utiliza la grilla de GEM de GeoMet. El marcador y la tabla mantienen el promedio de Open-Meteo o el modelo seleccionado. Pueden diferir de la capa por la fuente, la hora de actualización y la resolución. Para Formosa el acumulado comienza a medianoche. En otras zonas se usa el intervalo de tres horas más cercano a la medianoche local. El zoom amplía la misma grilla y conserva la ubicación de las zonas de lluvia.
 
 Para ver cuánta lluvia se espera, tocá **Pronóstico mm**. El infrarrojo muestra nubes y no mide la precipitación en superficie.
 
@@ -115,5 +117,6 @@ npm start
 
 - **Modelos y localidades** · [Open-Meteo](https://open-meteo.com/) y [GeoNames](https://www.geonames.org/).
 - **Pronósticos regionales** · [SMN Argentina](https://www.smn.gob.ar/) y [DMH Paraguay](https://www.meteorologia.gov.py/pronostico/).
+- **Mapa de precipitación** · [Environment and Climate Change Canada, MSC GeoMet, GDPS](https://eccc-msc.github.io/open-data/en/msc-data/nwp_gdps/readme_gdps-geomet/). [Licencia de Gobierno Abierto de Canadá](https://open.canada.ca/en/open-government-licence-canada).
 - **Satélite** · NOAA GOES-Este a través de [NASA GIBS](https://www.earthdata.nasa.gov/gibs).
 - **Mapas** · © [Colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright) y [Leaflet](web/Leaflet-LICENSE.txt).

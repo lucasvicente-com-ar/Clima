@@ -32,7 +32,9 @@ flowchart TD
 
 La [interfaz](../web/app.js) selecciona las series de cada modelo y calcula las medias en el dispositivo. Los identificadores son `ecmwf_ifs025`, `gfs_global`, `icon_global` y `gem_global`. La tabla muestra siete días. El octavo día de datos horarios permite completar el último intervalo de lluvia de la semana.
 
-El mapa interpola valores de una cuadrícula de 45 puntos. Si falla la descarga, puede usar una malla de 15 puntos. El valor de la ciudad se consulta por separado. Una diferencia entre el color del fondo y el número de la ciudad puede deberse a esa interpolación.
+Los mapas de viento y temperatura interpolan valores de una cuadrícula de 45 puntos. Si falla la descarga, puede usar una malla de 15 puntos. El valor de la ciudad se consulta por separado. Una diferencia entre el color del fondo y el número de la ciudad puede deberse a esa interpolación.
+
+La capa de precipitación consulta el servicio WCS de GeoMet para obtener la grilla GDPS de 0,15° en GeoTIFF. Resta los acumulados al inicio y al final del período de 24 horas de una misma corrida. Conserva el origen de la grilla al ampliar la cobertura y genera teselas en Web Mercator. La leyenda informa el valor de GEM para el lugar elegido. La tabla y el marcador usan las series de Open-Meteo.
 
 ## Rutas de datos
 

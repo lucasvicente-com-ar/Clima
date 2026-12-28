@@ -59,20 +59,21 @@ assert.notEqual(specFor(false).rect,specFor(true).rect)
 console.log('OK: resolución y separación de GeoColor e IR')
 
 
-const pointPlan=new Function(part('function pointPlan','const pointCache')+';return pointPlan')()
-const area={min:{x:87700,y:149000},max:{x:90300,y:151000}}
-const keys=(a,z)=>new Set(pointPlan(a,z).map(p=>p.x+','+p.y))
-for(let z=4;z<11;z++){
- const old=keys(area,z),next=keys(area,z+1)
- for(const k of old)assert(next.has(k))
+const {rainBounds,rainPeriod,rainValue,decodeRain}=new Function(
+ part('function rainBounds','async function rainField')+part('function rainValue','function rainPalette')+
+ ';return {rainBounds,rainPeriod,rainValue,decodeRain}')()
+const day=rainPeriod('2026-12-28','America/Argentina/Cordoba',Date.parse('2026-12-28T22:00Z'))
+assert.equal(day.start,Date.parse('2026-12-28T03:00Z'))
+assert.equal(day.end-day.start,86400000)
+assert(day.run<=day.start)
+assert.throws(()=>decodeRain(new ArrayBuffer(12),[0,0,1,1]))
+const box=rainBounds({getWest:()=>-61,getEast:()=>-57,getNorth:()=>-22,getSouth:()=>-28})
+assert.deepEqual(box,[-72,-48,-48,0])
+const small={w:2,h:2,values:[0,2,4,6]}
+const large={w:4,h:2,values:[8,0,2,8,8,4,6,8]}
+for(const x of [0,.25,.5,.75]){
+ assert.equal(rainValue(small,x,.5),rainValue(large,x+1,.5))
+ assert.equal(rainValue(small,x,.5),2+2*x)
 }
-const panned=keys({min:{x:87900,y:149000},max:{x:90500,y:151000}},9)
-for(const k of keys(area,9))if(+k.split(',')[0]>=87900)assert(panned.has(k))
-const amount=new Function('valuesAt','mean','scales',part('function rainAmount','function paintRain')+';return rainAmount')(
- new Function(part('function valuesAt','function circular')+';return valuesAt')(),a=>a.reduce((x,y)=>x+y)/a.length,[[],[.1,1,3,6,12,24,50]])
-const daily={time:['today','tomorrow']}
-models.forEach((m,i)=>daily['precipitation_sum_'+m]=[[0,4,8,12][i],null])
-assert.equal(amount({daily},'today',models).mm,6)
-assert.equal(amount({daily},'today',[models[0]]).mm,0)
-assert.equal(amount({daily},'tomorrow',models),null)
-console.log('OK: puntos fijos, selección de modelo, ceros y datos faltantes')
+assert(Number.isNaN(rainValue(small,-1,0)))
+console.log('OK: período local, grilla de GEM, superposición y límites del mapa')
